@@ -299,6 +299,15 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 #duty-project-dialog{width:min(94vw,1100px);max-height:94vh;border:1px solid #b5c2d2;border-radius:16px;padding:20px;color:#172c42;background:white;overflow:auto}#duty-project-dialog::backdrop{background:rgba(10,24,38,.75)}#duty-project-dialog .duty-person{font-size:clamp(18px,3vw,28px)}
 @media(max-width:420px){.duty-task-row{grid-template-columns:minmax(0,1fr) 72px}.duty-task-row>button{grid-column:1/-1;justify-content:center}.duty-cards{grid-template-columns:1fr}}
 @media print{#duty-project-dialog{display:none!important}#paper-output .duty-cards{display:block;columns:3;column-gap:5mm}#paper-output .duty-pool-card{margin-bottom:3mm;border:1px solid #777;break-inside:avoid}#paper-output .duty-pool-card h3{background:white;color:black;border-bottom:1px solid #777}#paper-output .duty-person{font-size:12pt;color:black}}
+
+.clean-schedule-table{border-collapse:collapse;min-width:100%;width:max-content;table-layout:auto;font-size:14px}
+.clean-schedule-table th,.clean-schedule-table td{border:1px solid #c9d5e2;text-align:center;min-width:76px;padding:10px 9px;max-width:180px;overflow-wrap:anywhere}
+.clean-schedule-table th{background:#e7eff8;color:#174d78;font-weight:700}.clean-schedule-table tbody th{position:sticky;left:0;background:#edf3f9}.clean-schedule-table tbody tr:nth-child(even) td{background:#f5f8fb}
+#clean-project-dialog{width:min(96vw,1300px);max-height:94vh;border:1px solid #b5c2d2;border-radius:16px;padding:20px;color:#172c42;background:white;overflow:auto}#clean-project-dialog::backdrop{background:rgba(10,24,38,.75)}
+#clean-project-dialog .clean-schedule-table{font-size:clamp(14px,2vw,23px)}
+#clean-history-total{font-size:clamp(16px,2.5vw,23px)}
+@media(max-width:420px){.clean-schedule-table th,.clean-schedule-table td{min-width:70px;padding:7px 6px}#clean-project-dialog{padding:12px}}
+@media print{#clean-project-dialog{display:none!important}#paper-output .clean-print-table{width:100%;min-width:0;table-layout:fixed;font-size:10pt;break-inside:auto}#paper-output .clean-print-table th,#paper-output .clean-print-table td{min-width:0;max-width:none;position:static;border:1px solid #777;background:white!important;color:black;padding:2mm;overflow-wrap:anywhere}#paper-output .clean-print-table thead{display:table-header-group}#paper-output .clean-print-table tr{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -317,6 +326,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
     <button class="tab" onclick="switchTab('export')">⑤ 出力</button>
     <button class="tab" onclick="switchTab('seats')">⑥ 座席表</button>
     <button class="tab" onclick="switchTab('duties')">⑦ 係・当番</button>
+    <button class="tab" onclick="switchTab('cleaning')">⑧ 清掃計画</button>
   </div>
 
   <!-- ① 名簿 -->
@@ -751,11 +761,41 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
     </div>
   </div>
   <dialog id="duty-project-dialog" aria-label="児童向け当番一覧"><div class="seat-project-head"><h2>当番一覧</h2><button class="btn" onclick="document.getElementById('duty-project-dialog').close()">閉じる</button></div><div id="duty-project-content"></div></dialog>
+
+  <div id="tab-cleaning" class="section">
+    <div class="card">
+      <div class="card-title">清掃班を登録</div>
+      <p class="teacher-note">班分けの結果を固定の清掃班として登録します。別の授業で班分けをやり直しても、清掃班は変わりません。長期計画のため全員が所属する班を登録してください。</p>
+      <div class="btn-group"><button class="btn primary" id="clean-capture" onclick="captureCleaningTeams()" disabled>現在の班分けから清掃班を登録</button><button class="btn" onclick="switchTab('settings')">班分け設定へ</button><button class="btn" id="clean-reset-teams" onclick="resetCleaningTeams()" disabled>清掃班を消去</button></div>
+      <p class="hint-box" id="clean-team-summary"></p><p class="teacher-note" id="clean-missing" role="status"></p>
+      <details><summary>先生専用：清掃班のメンバー・出欠</summary><div id="clean-team-list" class="duty-cards"></div><p class="teacher-note">欠席しても登録班・週の担当場所は変えません。現在の出欠は今日の確認用です。人数不足時の臨時対応は先生が判断してください。</p></details>
+    </div>
+    <div class="card">
+      <div class="card-title">清掃場所・担当班数</div>
+      <p class="teacher-note">場所ごとに必要な班数を指定します。担当枠の合計を清掃班数と一致させてください。同じ場所を複数班で担当できます。</p>
+      <div id="clean-place-list"></div><button class="btn" id="clean-add-place" onclick="addCleanPlace()" disabled>＋ 清掃場所を追加</button>
+      <p class="hint-box" id="clean-capacity" role="status"></p>
+      <p class="teacher-note">場所は最大12種類。確定済み履歴では場所の識別IDを保持するため、名前を変更しても同じ場所として集計します。履歴のある場所の削除は履歴消去後に行ってください。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">週ごとの清掃計画</div>
+      <div class="duty-stat-grid"><div class="stat"><div class="v" id="clean-next">第1週</div><div class="l">次回の開始週</div></div><div class="stat"><div class="v" id="clean-history-total">確定済み 0 / 100週</div><div class="l">セッション履歴</div></div></div>
+      <label class="lbl" for="clean-weeks">何週分を作成するか（1〜12週）</label><div class="btn-group" style="margin-bottom:8px"><button class="btn" onclick="document.getElementById('clean-weeks').value=1;changeCleanWeeks(1)">1週</button><button class="btn" onclick="document.getElementById('clean-weeks').value=4;changeCleanWeeks(4)">4週</button><button class="btn" onclick="document.getElementById('clean-weeks').value=8;changeCleanWeeks(8)">8週</button><button class="btn" onclick="document.getElementById('clean-weeks').value=12;changeCleanWeeks(12)">12週</button></div><input type="number" id="clean-weeks" value="4" min="1" max="12" step="1" oninput="changeCleanWeeks(this.value)">
+      <p class="teacher-note">場所ごとの過去担当回数と必要班数を考慮し、偏りと連続担当を可能な範囲で減らします。将来の出欠を予測するものではありません。</p>
+      <div class="btn-group"><button class="btn primary" id="clean-generate" onclick="cleanMakeDraft()" disabled>清掃計画案を作る／再作成</button><button class="btn" id="clean-confirm" onclick="cleanConfirm()" disabled>計画を確定</button><button class="btn" id="clean-discard" onclick="cleanDiscard()" disabled>案を破棄</button></div>
+      <p class="teacher-note" id="clean-status" role="status" aria-live="polite"></p><h3 class="duty-result-state" id="clean-result-state">計画は未生成</h3><div id="clean-result" class="duty-table-scroll"></div>
+      <div class="sep"></div><div class="btn-group"><button class="btn" id="clean-project" onclick="projectCleaning()" disabled>児童向け表示</button><button class="btn" id="clean-print" onclick="printCleaning()" disabled>印刷・PDF保存</button><button class="btn" id="clean-csv" onclick="downloadCleaningCSV()" disabled>CSV保存</button></div>
+      <p class="teacher-note">確定した計画だけ出力します。出力内容は清掃班名と場所のみ（児童名・欠席・履歴の回数は含みません）。6週以下はA4横、7週以上はA3横の印刷設定です。</p>
+    </div>
+    <div class="card"><div class="card-title">先生専用：清掃場所の担当回数</div><details><summary>班ごとの場所別担当回数</summary><div id="clean-counts" class="duty-table-scroll"></div></details><div class="btn-group"><button class="btn" id="clean-undo" onclick="cleanUndo()" disabled>直前の確定計画を取り消す</button><button class="btn" id="clean-forget" onclick="cleanForget()" disabled>全履歴を消去</button></div><p class="teacher-note">履歴は最大100週。同じ画面を開いている間だけ保持します。再読み込み・名簿全消去・清掃班の再登録で消去されます。</p></div>
+  </div>
+  <dialog id="clean-project-dialog" aria-label="児童向け清掃計画"><div class="seat-project-head"><h2>清掃場所ローテーション</h2><button class="btn" onclick="document.getElementById('clean-project-dialog').close()">閉じる</button></div><div class="duty-table-scroll" id="clean-project-content"></div></dialog>
 </div>
 
 <div id="paper-output" aria-hidden="true"></div><style id="paper-page-style"></style>
 <script src="./seats-ui.js"></script>
 <script src="./duties-ui.js"></script>
+<script src="./cleaning-ui.js"></script>
 <script>
 // ═══ CONSTANTS ═══
 const SAMPLE_NAMES=['山田太郎','鈴木花子','田中一郎','佐藤美咲','伊藤健二','渡辺由美','中村翔太','小林奈々','加藤大輔','吉田理恵','山口誠','松本優子','井上浩二','木村沙織','林謙一','斎藤実桜','清水義雄','山本千夏','森田勇気','池田真由','橋本拓也','石川光','宮本玲奈','坂本明','尾田恵美','杉山隆一','内田菜摘','前田大輝','長谷川瞳','藤田聡','岡田朱音','西村哲','安田彩香','高橋葵'];
@@ -780,7 +820,7 @@ let pairRules=[],pairPicks=[],previousGroups=[],roleAssignments=new Map(),lastRo
 const $=id=>document.getElementById(id);
 function rosterLabel(p){return (persons.indexOf(p)+1)+'　'+p.name}
 function clearDerived(){roleAssignments=new Map();lastRoleAssignments=null;$('role-status').textContent='';}
-function clearPrivateState(){resetSeatPrivate();dutyClearPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
+function clearPrivateState(){resetSeatPrivate();dutyClearPrivate();cleanClearPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
 function invalidateOutputs(){$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'}}
 function renderHistory(){const prior=previousGroups.flat().length;$('history-state').textContent=prior?'前回の記録：'+prior+'名・'+previousGroups.length+'班（この画面のメモリのみ）':'前回の班分けは未記録';$('forget-history').disabled=!prior;$('avoid-repeat').disabled=!prior;if(!prior)$('avoid-repeat').checked=false;}
 function rememberGroups(){if(!groups.length)return;previousGroups=groups.map(g=>g.slice());renderHistory();$('history-message').textContent='現在の班分けを前回の記録として保持しました。次の生成から利用できます。';}
@@ -814,14 +854,14 @@ function undoSwap(){if(lastSwap){swapMembers(...lastSwap);seatGroupsChanged();du
 
 // ═══ TABS ═══
 function switchTab(name) {
-  const tabs = ['input','settings','result','reveal','export','seats','duties'];
+  const tabs = ['input','settings','result','reveal','export','seats','duties','cleaning'];
   if(['result','reveal','export'].includes(name)&&!groups.length){name=persons.length?'settings':'input';}
   if(name!=='reveal'){resetStage();if(document.fullscreenElement===$('stage'))document.exitFullscreen?.().catch(()=>{});}
   tabs.forEach((t, i) => {
     document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
   });
-  if (name === 'settings') { updateGenderSection(); renderRules(); updatePreview(); } if(name==='seats')seatRender(); if(name==='duties')renderDuty(); refreshTabs();
+  if (name === 'settings') { updateGenderSection(); renderRules(); updatePreview(); } if(name==='seats')seatRender(); if(name==='duties')renderDuty(); if(name==='cleaning')renderCleaning(); refreshTabs();
 }
 
 function switchExport(name) {
@@ -879,7 +919,7 @@ function removePerson(i){const removed=persons[i];persons.splice(i,1);pairRules=
 function cycleGender(i){const cur=persons[i].gender;persons[i].gender=cur===null?'m':cur==='m'?'f':null;renderNames();$('name-action-'+i)?.focus()}
 
 function renderNames() {
-  invalidate();seatRosterChanged();dutyRosterChanged();renderRules();renderHistory();
+  invalidate();seatRosterChanged();dutyRosterChanged();cleanRosterChanged();renderRules();renderHistory();
   const panel = $('names-panel');
   const duplicates=persons.length-new Set(persons.map(p=>p.name)).size;
   notice(duplicates?('同じ名前の人が'+duplicates+'件あります。同姓同名は削除せずに全員を登録しています。不要な重複は個別に削除してください。'):'');
@@ -1254,9 +1294,10 @@ $('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.
 for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
 document.addEventListener('keydown',e=>{if(!$('tab-reveal').classList.contains('active')||!$('reveal-screen').classList.contains('active')||e.target.matches('input,textarea,select,button'))return;if(e.key==='ArrowRight')navReveal(1);if(e.key==='ArrowLeft')navReveal(-1);if(e.key==='Escape')closeReveal()});
 $('avoid-repeat').addEventListener('change',()=>{invalidate();updatePreview()});
-renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();
+renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();renderCleanPlaces();renderCleaning();
 $('seat-project-dialog').addEventListener('close',()=>{$('seat-project-content').textContent=''});
 $('duty-project-dialog').addEventListener('close',()=>{$('duty-project-content').textContent=''});
+$('clean-project-dialog').addEventListener('close',()=>{$('clean-project-content').textContent=''});
 </script>
 <footer style="border-top: 0.5px solid #e0e0e0; padding: 1.5rem 0 1rem; text-align: center;">
   <p style="font-size: 15px; color: #888; margin: 0 0 4px;">「あったらいいのに」を、作ってる。</p>
