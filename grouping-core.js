@@ -200,4 +200,57 @@ function swapSeats(people,layout,seats,a,b,options={}){
 }
 
 function seatRows(layout,seats){return [["黒板側",...Array.from({length:layout.cols},(_,i)=>"列"+(i+1))],...Array.from({length:layout.rows},(_,r)=>["行"+(r+1),...Array.from({length:layout.cols},(_,c)=>{const i=r*layout.cols+c;return layout.slots[i].blocked?"使用しない":seats[i]?.name||""})])]}
-if(typeof module==='object'&&module.exports)module.exports={planSizes,allocate,genderValue,rosterRows,parseDelimited,escapeHtml,csvCell,alphaNumber,activeRoster,activeRules,ruleViolations,repeatPairs,constrainedAllocate,assignRoles,groupRows,seatLayout,seatZoneAllowed,validateSeats,makeSeats,swapSeats,seatRows};
+function normalizeDutyTasks(tasks){
+ if(!Array.isArray(tasks)||!tasks.length||tasks.length>12)throw Error("担当を1〜12種類設定してください。");
+ const names=new Set();
+ return tasks.map(t=>{const label=String(t.label??"").trim(),count=Number(t.count);if(!label||label.length>40||names.has(label))throw Error("担当名は40文字以内で重複なく入力してください。");if(!Number.isInteger(count)||count<1||count>50)throw Error("担当人数は1〜50の整数で指定してください。");names.add(label);return {label,count}});
+}
+
+function dutyCounts(people,history,category){
+ const counts=new Map(people.map(p=>[p,{total:0,byRole:new Map(),last:false}]));
+ const rounds=history.filter(r=>r.category===category);
+ for(let i=0;i<rounds.length;i++)for(const a of rounds[i].assignments){
+  const c=counts.get(a.person);if(!c)continue;c.total++;c.byRole.set(a.task,(c.byRole.get(a.task)||0)+1);if(i===rounds.length-1)c.last=true;
+ }
+ return counts;
+}
+
+function dutyPools(people,groups,scope){
+ const active=new Set(people);
+ if(active.size!==people.length||!people.length)throw Error("出席者を登録してください。");
+ if(scope==="class")return [people.slice()];
+ if(scope!=="groups")throw Error("割り当て範囲を確認してください。");
+ const flat=groups.flat();if(!groups.length||groups.some(g=>!g.length)||flat.length!==people.length||new Set(flat).size!==people.length||flat.some(p=>!active.has(p)))throw Error("先に現在の出席者で班分けを生成してください。");
+ return groups.map(g=>g.slice());
+}
+
+function allocateDuties(people,tasks,{groups=[],scope="class",history=[],category="daily",random=Math.random}={}){
+ const normalized=normalizeDutyTasks(tasks),pools=dutyPools(people,groups,scope),required=normalized.reduce((n,t)=>n+t.count,0);
+ for(let i=0;i<pools.length;i++)if(pools[i].length<required)return {assignments:null,reason:(scope==="groups"?(i+1)+"班":"出席者全体")+"は"+pools[i].length+"人ですが、担当には"+required+"人必要です。担当人数を調整してください。"};
+ const counts=dutyCounts(people,history,category),assignments=[];
+ for(let pool=0;pool<pools.length;pool++){
+  const available=pools[pool].slice();
+  for(const task of normalized)for(let slot=0;slot<task.count;slot++){
+   let best=[],score=null;
+   for(const p of available){const c=counts.get(p),v=[c.total,c.byRole.get(task.label)||0,c.last?1:0];let cmp=score===null?-1:0;if(score)for(let k=0;k<v.length;k++){if(v[k]!==score[k]){cmp=v[k]-score[k];break}}
+    if(cmp<0){score=v;best=[p]}else if(cmp===0)best.push(p);
+   }
+   const person=best[Math.min(best.length-1,Math.max(0,Math.floor(random()*best.length)))];available.splice(available.indexOf(person),1);
+   assignments.push({person,task:task.label,pool});
+  }
+ }
+ return {assignments};
+}
+
+function validateDutyAssignments(people,tasks,assignments,{groups=[],scope="class"}={}){
+ try{const normalized=normalizeDutyTasks(tasks),pools=dutyPools(people,groups,scope),required=normalized.reduce((n,t)=>n+t.count,0);
+ if(!Array.isArray(assignments)||assignments.length!==required*pools.length||new Set(assignments.map(a=>a.person)).size!==assignments.length)return false;
+ const expected=new Map(normalized.map(t=>[t.label,t.count]));
+ for(const a of assignments)if(!Number.isInteger(a.pool)||!pools[a.pool]?.includes(a.person)||!expected.has(a.task))return false;
+ for(let i=0;i<pools.length;i++)for(const [task,count] of expected)if(assignments.filter(a=>a.pool===i&&a.task===task).length!==count)return false;
+ return true;
+ }catch{return false}
+}
+
+function dutyRows(assignments,poolNames){return [["範囲","担当","名前"],...assignments.map(a=>[poolNames[a.pool]||"",a.task,a.person.name])]}
+if(typeof module==='object'&&module.exports)module.exports={planSizes,allocate,genderValue,rosterRows,parseDelimited,escapeHtml,csvCell,alphaNumber,activeRoster,activeRules,ruleViolations,repeatPairs,constrainedAllocate,assignRoles,groupRows,seatLayout,seatZoneAllowed,validateSeats,makeSeats,swapSeats,seatRows,normalizeDutyTasks,dutyCounts,dutyPools,allocateDuties,validateDutyAssignments,dutyRows};

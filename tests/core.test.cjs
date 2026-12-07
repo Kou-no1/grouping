@@ -46,3 +46,27 @@ function seatRegression(assert){
  return {cases,passed,rejected,checks};
 }
 console.log('Seats:',seatRegression(assert.ok));
+
+// v2.3 duty rotation
+const {normalizeDutyTasks,dutyCounts,dutyPools,allocateDuties,validateDutyAssignments,dutyRows}=require('../grouping-core.js');
+function dutyRegression(assert){
+ let cases=0,success=0,rejected=0,checks=0;const ok=(v,m)=>{assert(v,m);checks++};
+ const all=Array.from({length:50},(_,i)=>({name:i<2?"同姓同名":"児童"+i,absent:false}));
+ for(const n of [1,2,3,5,7,11,20,34,50])for(const slots of [1,2,3,5])for(const scope of ["class","groups"])for(const absent of [false,true]){
+  const p=all.slice(0,n);if(absent)p[0].absent=true;
+  const people=activeRoster(p),groups=people.length>1?[people.slice(0,Math.ceil(people.length/2)),people.slice(Math.ceil(people.length/2))]:people.length?[people]:[];
+  const tasks=[{label:"日直",count:slots}],opts={groups,scope,random:()=>.31};cases++;
+  try{const result=allocateDuties(people,tasks,opts);if(result.assignments){success++;ok(validateDutyAssignments(people,tasks,result.assignments,opts),"valid allocation");ok(result.assignments.every(a=>!a.person.absent),"absent excluded");ok(new Set(result.assignments.map(a=>a.person)).size===result.assignments.length,"once per round");ok(dutyRows(result.assignments,["全体","2班"]).length===result.assignments.length+1,"export length")}else{rejected++;ok(!!result.reason,"capacity rejection")}}
+  catch(e){if(people.length)throw e;rejected++;ok(!!e.message,"empty rejected")}
+  p[0].absent=false;
+ }
+ const people=all.slice(0,11),tasks=[{label:"日直",count:2},{label:"配布",count:1}],history=[];
+ for(let i=0;i<30;i++){const out=allocateDuties(people,tasks,{history,category:"daily",random:()=>.4});ok(validateDutyAssignments(people,tasks,out.assignments),"cycle valid");history.push({category:"daily",assignments:out.assignments});const counts=[...dutyCounts(people,history,"daily").values()].map(c=>c.total);ok(Math.max(...counts)-Math.min(...counts)<=1,"whole-class balanced total")}
+ const unrelated=[...dutyCounts(people,history,"clean").values()];ok(unrelated.every(c=>c.total===0),"category independent");
+ const p=people.slice(0,3);ok(!validateDutyAssignments(p,[{label:"日直",count:2}],[{person:p[0],task:"日直",pool:0},{person:p[0],task:"日直",pool:0}]),"reject duplicate");
+ ok(!validateDutyAssignments(p,[{label:"日直",count:2}],[{person:p[0],task:"日直",pool:0},{person:people[4],task:"日直",pool:0}]),"reject removed");
+ let errors=0;for(const t of [[],[{label:"",count:1}],[{label:"日直",count:0}],[{label:"日直",count:1},{label:"日直",count:2}]])try{normalizeDutyTasks(t)}catch{errors++}ok(errors===4,"reject bad tasks");
+ try{dutyPools(p,[[p[0],p[0],p[2]]],"groups");throw Error("accepted bad groups")}catch(e){ok(e.message!=="accepted bad groups","reject stale groups")}
+ return {cases,success,rejected,checks};
+}
+console.log('Duties:',dutyRegression(assert.ok));
