@@ -31,3 +31,18 @@ function runExtensionTests(assert){
  return {cases,success,rejected,checks};
 }
 console.log('Extension:',runExtensionTests(assert.ok));
+
+// v2.2 seat assignment regression
+const {seatLayout,seatZoneAllowed,validateSeats,makeSeats,swapSeats,seatRows}=require('../grouping-core.js');
+function seatRegression(assert){
+ let cases=0,passed=0,rejected=0,checks=0;function ok(v,m){assert(v,m);checks++}
+ const people=Array.from({length:42},(_,i)=>({name:i===1?"同姓同名":i===0?"同姓同名":"児童"+i}));
+ for(const rows of [1,2,3,4,5,6,8,12])for(const cols of [1,3,6,9])for(const n of [1,5,15,32,42]){
+  const blocked=rows*cols>1?[rows*cols-1]:[],layout=seatLayout(rows,cols,blocked),p=people.slice(0,n);
+  for(const order of ["seq","random","group"]){const fixed=new Map(n>1?[[p[0],0]]:[]),zones=new Map(n>2?[[p[1],"front"],[p[2],"back"]]:[]),groups=[p.slice(0,Math.ceil(p.length/2)),p.slice(Math.ceil(p.length/2))];const result=makeSeats(p,layout,{fixed,zones,order,groups,random:()=>.37});cases++;if(result.seats){passed++;ok(validateSeats(p,layout,result.seats,{fixed,zones}),"validate");ok(new Set(result.seats.filter(Boolean)).size===n,"once");ok(blocked.every(i=>!result.seats[i]),"blocked");ok(seatRows(layout,result.seats).every(r=>r.length===cols+1),"export shape")}else{rejected++;ok(!!result.reason,"reason")}}
+ }
+ const p=people.slice(0,5),l=seatLayout(3,3,[8]),fixed=new Map([[p[0],0]]),zones=new Map([[p[1],"front"],[p[2],"back"]]),opts={fixed,zones,order:"seq"},s=makeSeats(p,l,opts).seats;ok(!!s,"specific success");ok(swapSeats(p,l,s,0,1,opts)===null,"fixed swap");ok(swapSeats(p,l,s,0,8,opts)===null,"blocked swap");ok(swapSeats(p,l,s,s.indexOf(p[1]),s.indexOf(p[2]),opts)===null,"zone swap");ok(!!swapSeats(p,l,s,s.indexOf(p[3]),s.indexOf(p[4]),opts),"valid swap");ok(!makeSeats(p,l,{fixed:new Map([[p[0],0],[p[1],0]])}).seats,"fixed conflict");ok(!makeSeats(p,l,{fixed:new Map([[p[0],8]])}).seats,"blocked fixed");ok(!makeSeats(p,l,{fixed:new Map([[p[0],0]]),zones:new Map([[p[0],"back"]])}).seats,"zone fixed conflict");ok(!!makeSeats(p.slice(1),l,{fixed:new Map([[p[0],8]])}).seats,"absent fixed ignored");ok(!makeSeats(p,l,{order:"group",groups:[]}).seats,"stale groups");
+ const impossible=makeSeats(p,seatLayout(3,2),{zones:new Map(p.map(q=>[q,"front"]))});ok(!impossible.seats,"front capacity");ok(!validateSeats(p,l,s.map((v,i)=>i===0?p[1]:v),opts),"duplicate");
+ return {cases,passed,rejected,checks};
+}
+console.log('Seats:',seatRegression(assert.ok));

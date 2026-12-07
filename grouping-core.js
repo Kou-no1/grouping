@@ -133,4 +133,71 @@ function constrainedAllocate(people,sizes,{rules=[],previous=[],avoidRepeat=fals
 function assignRoles(groups,labels,random=Math.random){const unique=[...new Set(labels.filter(Boolean))],assignments=new Map();for(const group of groups){const shuffled=group.slice();for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]}unique.slice(0,shuffled.length).forEach((label,i)=>assignments.set(shuffled[i],label))}return assignments}
 
 function groupRows(groups,names,{layout="wide",gender=false,roles=new Map(),includeRoles=false}={}){const gval=p=>p.gender==="m"?"男":p.gender==="f"?"女":"",extra=p=>[...(gender?[gval(p)]:[]),...(includeRoles?[roles.get(p)||""]:[])],extras=[...(gender?["性別"]:[]),...(includeRoles?["役割"]:[])];if(layout==="tall")return [["グループ","番号","名前",...extras],...groups.flatMap((g,i)=>g.map((p,j)=>[names[i],j+1,p.name,...extra(p)]))];return [names.flatMap(n=>[n,...extras]),...Array.from({length:Math.max(0,...groups.map(g=>g.length))},(_,j)=>groups.flatMap(g=>g[j]?[g[j].name,...extra(g[j])]:Array(1+extras.length).fill("")))]}
-if(typeof module==='object'&&module.exports)module.exports={planSizes,allocate,genderValue,rosterRows,parseDelimited,escapeHtml,csvCell,alphaNumber,activeRoster,activeRules,ruleViolations,repeatPairs,constrainedAllocate,assignRoles,groupRows};
+function seatLayout(rows,cols,blocked=[]){
+ if(!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<1||rows>12||cols>12)throw Error("縦・横は1〜12の整数で指定してください。");
+ const invalid=new Set(blocked);
+ if([...invalid].some(i=>!Number.isInteger(i)||i<0||i>=rows*cols))throw Error("使用しない席が教室の範囲外です。");
+ const slots=Array.from({length:rows*cols},(_,i)=>({i,row:Math.floor(i/cols),col:i%cols,blocked:invalid.has(i)}));
+ return {rows,cols,slots,capacity:slots.filter(s=>!s.blocked).length};
+}
+
+function seatZoneAllowed(slot,rows,zone){
+ if(zone==="front")return slot.row<Math.max(1,Math.ceil(rows/3));
+ if(zone==="back")return slot.row>=rows-Math.max(1,Math.ceil(rows/3));
+ return zone===undefined||zone===null||zone==="any";
+}
+
+function validateSeats(people,layout,seats,{fixed=new Map(),zones=new Map()}={}){
+ if(!Array.isArray(seats)||seats.length!==layout.slots.length)return false;
+ const active=new Set(people),used=new Set();
+ for(const slot of layout.slots){const p=seats[slot.i];if(p==null)continue;if(slot.blocked||!active.has(p)||used.has(p)||!seatZoneAllowed(slot,layout.rows,zones.get(p))||(fixed.has(p)&&fixed.get(p)!==slot.i))return false;used.add(p)}
+ return used.size===people.length;
+}
+
+function makeSeats(people,layout,{fixed=new Map(),zones=new Map(),order="random",groups=[],random=Math.random}={}){
+ const active=new Set(people);
+ if(!people.length)return {seats:null,reason:"出席者を登録してください。"};
+ if(active.size!==people.length)return {seats:null,reason:"名簿の識別情報が重複しています。"};
+ if(layout.capacity<people.length)return {seats:null,reason:"座席が足りません。"+(people.length-layout.capacity)+"席以上追加してください。"};
+ const seats=layout.slots.map(()=>null),locked=new Set();
+ const fail=reason=>({seats:null,reason});
+ for(const [p,i] of fixed){
+  if(!active.has(p))continue;
+  const slot=layout.slots[i];
+  if(!Number.isInteger(i)||!slot||slot.blocked)return fail("固定席が使用できません。固定席または教室設定を見直してください。");
+  if(seats[i])return fail("同じ席に複数の児童が固定されています。");
+  if(!seatZoneAllowed(slot,layout.rows,zones.get(p)))return fail("固定席と前方・後方の指定が矛盾しています。");
+  seats[i]=p;locked.add(i);
+ }
+ const shuffle=arr=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ let ordered=people.slice();
+ if(order==="random")ordered=shuffle(ordered);
+ if(order==="group"){
+  const members=groups.flat();if(members.length!==people.length||new Set(members).size!==people.length||members.some(p=>!active.has(p)))return fail("先に現在の出席者で班分けを生成してください。");
+  ordered=members.slice();
+ }
+ const available=layout.slots.filter(s=>!s.blocked&&!locked.has(s.i));
+ // Seat order is classroom row-major; group mode uses a serpentine path.
+ const path=order==="group"?available.slice().sort((a,b)=>a.row-b.row||(a.row%2?b.col-a.col:a.col-b.col)):order==="random"?shuffle(available):available;
+ const freePeople=ordered.filter(p=>!fixed.has(p));
+ const rank=new Map(ordered.map((p,i)=>[p,i]));
+ const restricted=freePeople.filter(p=>zones.has(p)&&zones.get(p)!=="any");
+ const candidates=new Map(restricted.map(p=>[p,path.filter(s=>seatZoneAllowed(s,layout.rows,zones.get(p))).map(s=>s.i)]));
+ restricted.sort((a,b)=>candidates.get(a).length-candidates.get(b).length||rank.get(a)-rank.get(b));
+ // Augmenting-path matching finds a feasible assignment for all restricted pupils.
+ function match(p,seen){for(const i of candidates.get(p)){if(seen.has(i))continue;seen.add(i);if(!seats[i]||match(seats[i],seen)){seats[i]=p;return true}}return false}
+ for(const p of restricted)if(!match(p,new Set()))return fail("前方・後方に必要な席数を確保できません。固定席・使用しない席・位置指定を見直してください。");
+ const empty=path.filter(s=>!seats[s.i]);
+ freePeople.filter(p=>!candidates.has(p)).forEach((p,j)=>{seats[empty[j].i]=p});
+ if(!validateSeats(people,layout,seats,{fixed,zones}))return fail("座席表の整合性を確認できませんでした。");
+ return {seats};
+}
+
+function swapSeats(people,layout,seats,a,b,options={}){
+ if(!Number.isInteger(a)||!Number.isInteger(b)||!layout.slots[a]||!layout.slots[b]||layout.slots[a].blocked||layout.slots[b].blocked)return null;
+ const result=seats.slice();[result[a],result[b]]=[result[b],result[a]];
+ return validateSeats(people,layout,result,options)?result:null;
+}
+
+function seatRows(layout,seats){return [["黒板側",...Array.from({length:layout.cols},(_,i)=>"列"+(i+1))],...Array.from({length:layout.rows},(_,r)=>["行"+(r+1),...Array.from({length:layout.cols},(_,c)=>{const i=r*layout.cols+c;return layout.slots[i].blocked?"使用しない":seats[i]?.name||""})])]}
+if(typeof module==='object'&&module.exports)module.exports={planSizes,allocate,genderValue,rosterRows,parseDelimited,escapeHtml,csvCell,alphaNumber,activeRoster,activeRules,ruleViolations,repeatPairs,constrainedAllocate,assignRoles,groupRows,seatLayout,seatZoneAllowed,validateSeats,makeSeats,swapSeats,seatRows};
