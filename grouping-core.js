@@ -253,4 +253,70 @@ function validateDutyAssignments(people,tasks,assignments,{groups=[],scope="clas
 }
 
 function dutyRows(assignments,poolNames){return [["範囲","担当","名前"],...assignments.map(a=>[poolNames[a.pool]||"",a.task,a.person.name])]}
-if(typeof module==='object'&&module.exports)module.exports={planSizes,allocate,genderValue,rosterRows,parseDelimited,escapeHtml,csvCell,alphaNumber,activeRoster,activeRules,ruleViolations,repeatPairs,constrainedAllocate,assignRoles,groupRows,seatLayout,seatZoneAllowed,validateSeats,makeSeats,swapSeats,seatRows,normalizeDutyTasks,dutyCounts,dutyPools,allocateDuties,validateDutyAssignments,dutyRows};
+function normalizeCleaningPlaces(places){
+ if(!Array.isArray(places)||!places.length||places.length>12)throw Error("清掃場所は1〜12種類にしてください。");
+ const keys=new Set(),labels=new Set();
+ return places.map(p=>{const id=String(p.id??""),label=String(p.label??"").trim(),teams=Number(p.teams);if(!id||keys.has(id)||!label||label.length>40||labels.has(label))throw Error("場所名は40文字以内で重複なく設定してください。");if(!Number.isInteger(teams)||teams<1||teams>60)throw Error("担当班数は1〜60の整数にしてください。");keys.add(id);labels.add(label);return {id,label,teams}});
+}
+
+function cleaningTeams(teams){
+ if(!Array.isArray(teams)||!teams.length||teams.length>60)throw Error("清掃班を1〜60班設定してください。");
+ const ids=new Set(),members=new Set();
+ for(const t of teams){if(typeof t.id!=="string"||!t.id||ids.has(t.id)||!Array.isArray(t.members)||!t.members.length)throw Error("清掃班の構成を確認してください。");ids.add(t.id);for(const p of t.members){if(members.has(p))throw Error("清掃班のメンバーが重複しています。");members.add(p)}}
+ return teams;
+}
+
+function cleaningCounts(teams,places,history){
+ const counts=new Map(teams.map(t=>[t.id,{total:0,places:new Map(places.map(p=>[p.id,0])),last:null}]));
+ for(const week of history)for(const a of week.assignments){const c=counts.get(a.teamId);if(!c)continue;c.total++;if(c.places.has(a.placeId))c.places.set(a.placeId,c.places.get(a.placeId)+1);c.last=a.placeId}
+ return counts;
+}
+
+function minCostMatching(cost){
+ const n=cost.length;if(!n||cost.some(r=>r.length!==n||r.some(x=>!Number.isFinite(x))))throw Error("割り当ての費用表が不正です。");
+ const u=Array(n+1).fill(0),v=Array(n+1).fill(0),p=Array(n+1).fill(0),way=Array(n+1).fill(0);
+ for(let i=1;i<=n;i++){
+  p[0]=i;let j0=0;const minv=Array(n+1).fill(Infinity),used=Array(n+1).fill(false);
+  do{used[j0]=true;const i0=p[j0];let delta=Infinity,j1=0;
+   for(let j=1;j<=n;j++)if(!used[j]){const cur=cost[i0-1][j-1]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0}if(minv[j]<delta){delta=minv[j];j1=j}}
+   for(let j=0;j<=n;j++)if(used[j]){u[p[j]]+=delta;v[j]-=delta}else minv[j]-=delta;
+   j0=j1;
+  }while(p[j0]!==0);
+  do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0);
+ }
+ const result=Array(n);for(let j=1;j<=n;j++)result[p[j]-1]=j-1;return result;
+}
+
+function validateCleaningWeeks(teams,places,weeks){
+ try{cleaningTeams(teams);const normalized=normalizeCleaningPlaces(places),capacities=new Map(normalized.map(p=>[p.id,p.teams])),teamIds=new Set(teams.map(t=>t.id));
+ if(!Array.isArray(weeks)||!weeks.length||weeks.length>12||normalized.reduce((s,p)=>s+p.teams,0)!==teams.length)return false;
+ for(const week of weeks){if(!Array.isArray(week.assignments)||week.assignments.length!==teams.length)return false;const used=new Set(),count=new Map();
+  for(const a of week.assignments){if(!teamIds.has(a.teamId)||used.has(a.teamId)||!capacities.has(a.placeId))return false;used.add(a.teamId);count.set(a.placeId,(count.get(a.placeId)||0)+1)}
+  if(normalized.some(p=>count.get(p.id)!==p.teams))return false;
+ }
+ return true;
+ }catch{return false}
+}
+
+function cleaningPlan(teams,places,{weeks=1,history=[],random=Math.random}={}){
+ cleaningTeams(teams);const normalized=normalizeCleaningPlaces(places),total=normalized.reduce((s,p)=>s+p.teams,0);
+ if(total!==teams.length)return {weeks:null,reason:"清掃班は"+teams.length+"班、場所の担当枠は"+total+"班分です。合計が一致するよう調整してください。"};
+ if(!Number.isInteger(weeks)||weeks<1||weeks>12)throw Error("計画は1〜12週で指定してください。");
+ if(history.length+weeks>100)return {weeks:null,reason:"確定履歴は最大100週です。計画週数または履歴を見直してください。"};
+ const counts=cleaningCounts(teams,normalized,history),slots=normalized.flatMap(p=>Array(p.teams).fill(p)),out=[];
+ for(let w=0;w<weeks;w++){
+  // Balance visit counts relative to capacity. Avoid consecutive same-place assignments on equal cost.
+  const costs=teams.map(t=>slots.map(place=>{const c=counts.get(t.id),visits=c.places.get(place.id)||0;return Math.round(100000*visits/place.teams)*100+(c.last===place.id?100:0)+Math.floor(Math.max(0,Math.min(.999999,random()))*10)}));
+  const match=minCostMatching(costs),assignments=teams.map((t,i)=>({teamId:t.id,placeId:slots[match[i]].id}));
+  out.push({assignments});
+  for(const a of assignments){const c=counts.get(a.teamId);c.total++;c.places.set(a.placeId,(c.places.get(a.placeId)||0)+1);c.last=a.placeId}
+ }
+ if(!validateCleaningWeeks(teams,normalized,out))throw Error("清掃ローテーションの整合性を確認できませんでした。");
+ return {weeks:out};
+}
+
+function cleaningRows(teams,places,weeks,start=1){
+ const placeNames=new Map(places.map(p=>[p.id,p.label]));
+ return [["清掃班",...weeks.map((_,i)=>"第"+(start+i)+"週")],...teams.map(t=>[t.label,...weeks.map(w=>placeNames.get(w.assignments.find(a=>a.teamId===t.id)?.placeId)||"")])];
+}
+if(typeof module==='object'&&module.exports)module.exports={planSizes,allocate,genderValue,rosterRows,parseDelimited,escapeHtml,csvCell,alphaNumber,activeRoster,activeRules,ruleViolations,repeatPairs,constrainedAllocate,assignRoles,groupRows,seatLayout,seatZoneAllowed,validateSeats,makeSeats,swapSeats,seatRows,normalizeDutyTasks,dutyCounts,dutyPools,allocateDuties,validateDutyAssignments,dutyRows,normalizeCleaningPlaces,cleaningTeams,cleaningCounts,minCostMatching,validateCleaningWeeks,cleaningPlan,cleaningRows};

@@ -70,3 +70,29 @@ function dutyRegression(assert){
  return {cases,success,rejected,checks};
 }
 console.log('Duties:',dutyRegression(assert.ok));
+
+// v2.4 cleaning team rotation
+const {normalizeCleaningPlaces,cleaningTeams,cleaningCounts,minCostMatching,validateCleaningWeeks,cleaningPlan,cleaningRows}=require('../grouping-core.js');
+function cleaningRegression(assert){
+ let cases=0,success=0,rejected=0,checks=0;const ok=(v,m)=>{assert(v,m);checks++};
+ const teamsFor=n=>Array.from({length:n},(_,i)=>({id:"t"+i,label:(i+1)+"班",members:[{name:"架空"+i}]}));
+ for(const n of [1,2,3,4,5,6,7,8,10,12,20,60])for(const count of [1,2,3,4,6,12])for(const weeks of [1,3,6,12]){
+  const teams=teamsFor(n),places=Array.from({length:count},(_,i)=>({id:"p"+i,label:"場所"+i,teams:Math.max(1,Math.floor(n/count)+(i<n%count?1:0))}));
+  const result=cleaningPlan(teams,places,{weeks,random:()=>.37});cases++;
+  if(result.weeks){success++;ok(result.weeks.length===weeks,"week count");ok(validateCleaningWeeks(teams,places,result.weeks),"all capacity");ok(cleaningRows(teams,places,result.weeks).every(r=>r.length===weeks+1),"export shape");ok(cleaningRows(teams,places,result.weeks).length===teams.length+1,"export teams")}
+  else {rejected++;ok(!!result.reason,"safe rejection")}
+ }
+ for(const n of [2,3,4,5,6,8,12]){
+  const teams=teamsFor(n),places=Array.from({length:n},(_,i)=>({id:"p"+i,label:"場所"+i,teams:1})),result=cleaningPlan(teams,places,{weeks:n,random:()=>.2});
+  const counts=cleaningCounts(teams,places,result.weeks);ok([...counts.values()].every(c=>[...c.places.values()].every(v=>v===1)),"each team visits all locations");
+  const second=cleaningPlan(teams,places,{weeks:n,history:result.weeks,random:()=>.4});ok([...cleaningCounts(teams,places,[...result.weeks,...second.weeks]).values()].every(c=>[...c.places.values()].every(v=>v===2)),"continue second cycle");
+ }
+ const teams=teamsFor(4),places=[{id:"a",label:"教室",teams:2},{id:"b",label:"廊下",teams:2}];const result=cleaningPlan(teams,places,{weeks:4,random:()=>.1});ok([...cleaningCounts(teams,places,result.weeks).values()].every(c=>c.places.get("a")===2&&c.places.get("b")===2),"multiple teams per place");
+ ok(!validateCleaningWeeks(teams,places,[{assignments:result.weeks[0].assignments.map(a=>({...a,placeId:"a"}))}]),"reject capacity violation");
+ ok(!validateCleaningWeeks(teams,places,[{assignments:result.weeks[0].assignments.map(a=>({...a,teamId:"t0"}))}]),"reject duplicate team");
+ ok(!cleaningPlan(teams,places,{weeks:2,history:Array(99).fill(result.weeks[0])}).weeks,"history limit");
+ let errors=0;for(const p of [[],[{id:"x",label:"",teams:1}],[{id:"x",label:"A",teams:1},{id:"y",label:"A",teams:1}],[{id:"x",label:"A",teams:0}]])try{normalizeCleaningPlaces(p)}catch{errors++}ok(errors===4,"invalid places");
+ ok(JSON.stringify(minCostMatching([[10,1,4],[2,9,6],[5,3,0]]))==="[1,0,2]","minimum cost");
+ return {cases,success,rejected,checks};
+}
+console.log('Cleaning:',cleaningRegression(assert.ok));
