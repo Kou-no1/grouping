@@ -663,7 +663,7 @@ function undoSwap(){if(lastSwap){swapMembers(...lastSwap);lastSwap=null;pickedMe
 function switchTab(name) {
   const tabs = ['input','settings','result','reveal','export'];
   if(['result','reveal','export'].includes(name)&&!groups.length){name=persons.length?'settings':'input';}
-  if(name!=='reveal')resetStage();
+  if(name!=='reveal'){resetStage();if(document.fullscreenElement===$('stage'))document.exitFullscreen?.().catch(()=>{});}
   tabs.forEach((t, i) => {
     document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
@@ -715,6 +715,7 @@ function parseExcelRoster(buffer){
   if(typeof XLSX==='undefined'){notice('Excelライブラリを読み込めません。接続を確認するかCSVをご利用ください。');return}
   const wb=XLSX.read(buffer,{type:'array',sheetRows:502});
   const ws=wb.Sheets[wb.SheetNames[0]];if(!ws){notice('シートが空です。');return}
+  if(ws['!fullref']&&XLSX.utils.decode_range(ws['!fullref']).e.r>=502){notice('Excelの先頭シートが502行を超えています。必要な名簿（500名まで）だけのシートにしてください。途中まで取り込まず、現在の名簿を保持します。');return}
   appendRoster(rosterRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,blankrows:false}),true));
 }
 function parseTextRoster(value){appendRoster(rosterRows(parseDelimited(value)))}
