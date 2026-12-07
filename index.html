@@ -287,6 +287,18 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 .seat-view-table td.blocked,.seat-print-table td.blocked{background:#e2e6eb;border-style:dashed;font-weight:400}.seat-view-table{min-width:500px}
 @media(max-width:600px){.seat-grid{gap:5px;grid-template-columns:repeat(var(--seat-cols,6),minmax(64px,1fr))}.seat-cell{min-height:72px}.seat-name{font-size:14px}#seat-project-dialog{padding:12px}}
 @media print{#seat-project-dialog{display:none!important}.seat-print-table{border-spacing:2mm;break-inside:avoid}.seat-print-table caption{background:white;color:#000;border:1px solid #777}.seat-print-table td{border:1px solid #777;font-size:10pt;padding:1.5mm;height:9mm;color:#000}.seat-print-table td.blocked{background:#eee!important}}
+
+#tab-duties .choice-set button{flex:1 1 130px;justify-content:center}#tab-duties [data-duty-preset][aria-pressed=true]{background:#174d78;color:#fff;border-color:#174d78}
+.duty-task-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(64px,100px) auto;gap:8px;align-items:end;margin:0 0 10px}.duty-task-row button{min-height:44px}
+.duty-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.duty-result-state{font-size:15px;color:#174d78;margin:10px 0}
+.duty-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.duty-pool-card{border:1px solid #aebed0;border-radius:10px;overflow:hidden;padding:10px;break-inside:avoid}
+.duty-pool-card h3{font-size:16px;padding:6px 9px;background:#e7eff8;color:#174d78;border-radius:7px;overflow-wrap:anywhere}
+.duty-role-block{padding:8px 5px;border-bottom:1px solid #d6dde7}.duty-role-block:last-child{border-bottom:0}.duty-role-block h4{font-size:13px;color:#43566b;margin-bottom:4px;overflow-wrap:anywhere}.duty-person{font-size:16px;font-weight:650;overflow-wrap:anywhere}
+.duty-table-scroll{overflow:auto}.duty-count-table{border-collapse:collapse;width:100%;font-size:13px;min-width:320px}.duty-count-table td,.duty-count-table th{border-bottom:1px solid #d6dde7;padding:8px;text-align:left;overflow-wrap:anywhere}.duty-count-table th{background:#e9eef4;color:#172c42}
+#duty-project-dialog{width:min(94vw,1100px);max-height:94vh;border:1px solid #b5c2d2;border-radius:16px;padding:20px;color:#172c42;background:white;overflow:auto}#duty-project-dialog::backdrop{background:rgba(10,24,38,.75)}#duty-project-dialog .duty-person{font-size:clamp(18px,3vw,28px)}
+@media(max-width:420px){.duty-task-row{grid-template-columns:minmax(0,1fr) 72px}.duty-task-row>button{grid-column:1/-1;justify-content:center}.duty-cards{grid-template-columns:1fr}}
+@media print{#duty-project-dialog{display:none!important}#paper-output .duty-cards{display:block;columns:3;column-gap:5mm}#paper-output .duty-pool-card{margin-bottom:3mm;border:1px solid #777;break-inside:avoid}#paper-output .duty-pool-card h3{background:white;color:black;border-bottom:1px solid #777}#paper-output .duty-person{font-size:12pt;color:black}}
 </style>
 </head>
 <body>
@@ -304,6 +316,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
     <button class="tab" onclick="switchTab('reveal')">④ 発表演出</button>
     <button class="tab" onclick="switchTab('export')">⑤ 出力</button>
     <button class="tab" onclick="switchTab('seats')">⑥ 座席表</button>
+    <button class="tab" onclick="switchTab('duties')">⑦ 係・当番</button>
   </div>
 
   <!-- ① 名簿 -->
@@ -703,10 +716,46 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
     </div>
   </div>
   <dialog id="seat-project-dialog" aria-label="児童向け座席表"><div class="seat-project-head"><h2>座席表</h2><button class="btn" onclick="document.getElementById('seat-project-dialog').close()">閉じる</button></div><div class="seat-project-content" id="seat-project-content"></div></dialog>
+
+  <div id="tab-duties" class="section">
+    <div class="card">
+      <div class="card-title">係・当番ローテーション</div>
+      <p class="teacher-note">過去の担当回数をもとに、次の当番を編成します。履歴は用途別に、この画面を開いている間だけ保持します。</p>
+      <div class="choice-set" role="group" aria-label="用途">
+        <button class="btn" data-duty-preset="daily" onclick="setDutyPreset('daily')">日直</button>
+        <button class="btn" data-duty-preset="duty" onclick="setDutyPreset('duty')">班の係・当番</button>
+        <button class="btn" data-duty-preset="clean" onclick="setDutyPreset('clean')">清掃当番</button>
+        <button class="btn" data-duty-preset="custom" onclick="setDutyPreset('custom')">自由設定</button>
+      </div>
+      <p class="teacher-note">現在の用途：<strong id="duty-category"></strong></p>
+      <div class="choice-set" role="group" aria-label="割り当て範囲">
+        <label><input type="radio" name="duty-scope" id="duty-scope-class" checked onchange="setDutyScope('class')">学級全体から</label>
+        <label><input type="radio" name="duty-scope" id="duty-scope-groups" onchange="setDutyScope('groups')">各班から</label>
+      </div>
+      <p class="teacher-note">各班から選ぶ場合は、出席者で班分けを生成してから利用してください。用途ごとに担当回数を集計します。担当名を変更すると別の担当名として集計されます。</p>
+      <div class="sep"></div><div class="card-title">担当の種類と人数</div><div id="duty-task-list"></div>
+      <button class="btn" id="duty-add-task" onclick="addDutyTask()">＋ 担当を追加</button>
+      <div id="duty-capacity" class="hint-box" role="status"></div>
+      <p class="teacher-note">一度の当番で1人1役まで。担当回数の少ない児童、同じ役割の回数が少ない児童、前回の担当ではない児童を順に優先します。班の構成や欠席によって偏りが残ることがあります。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">次の当番</div>
+      <div class="duty-stat-grid"><div class="stat"><div class="v" id="duty-rounds">0回</div><div class="l">この用途の確定回数</div></div><div class="stat"><div class="v" id="duty-spread">—</div><div class="l">出席者の担当回数差</div></div></div>
+      <div class="btn-group"><button class="btn primary" id="duty-generate" onclick="makeDutyDraft()">次の当番案を作る</button><button class="btn" id="duty-confirm" onclick="confirmDutyDraft()" disabled>確定して履歴に追加</button><button class="btn" id="duty-discard" onclick="discardDutyDraft()" disabled>案を破棄</button></div>
+      <p id="duty-status" class="teacher-note" role="status" aria-live="polite"></p><h3 id="duty-result-state" class="duty-result-state">当番案は未生成</h3><div id="duty-result"></div>
+      <div class="sep"></div><div class="btn-group"><button class="btn" id="duty-project" onclick="projectDuty()" disabled>児童向け表示</button><button class="btn" id="duty-print" onclick="printDuty()" disabled>印刷・PDF保存</button><button class="btn" id="duty-csv" onclick="downloadDutyCSV()" disabled>CSV保存</button></div>
+      <p class="teacher-note">確定済みの当番だけ表示・出力できます。児童向け画面に担当回数や履歴は表示しません。</p>
+    </div>
+    <div class="card"><div class="card-title">担当回数（先生専用）</div><details><summary>児童ごとの担当回数を確認</summary><p id="duty-history-description" class="teacher-note"></p><div class="duty-table-scroll"><table class="duty-count-table"><thead><tr><th>児童</th><th>合計</th><th>担当別</th><th>前回</th></tr></thead><tbody id="duty-count-body"></tbody></table></div></details>
+      <p id="duty-history-total" class="teacher-note"></p><div class="btn-group"><button class="btn" id="duty-undo" onclick="undoDutyRound()" disabled>直前の確定を取り消す</button><button class="btn" id="duty-clear-history" onclick="clearDutyHistory()" disabled>全用途の履歴を消去</button></div><p class="teacher-note">履歴は最大100回、再読み込みで消去します。名簿から削除した児童の履歴も削除します。</p>
+    </div>
+  </div>
+  <dialog id="duty-project-dialog" aria-label="児童向け当番一覧"><div class="seat-project-head"><h2>当番一覧</h2><button class="btn" onclick="document.getElementById('duty-project-dialog').close()">閉じる</button></div><div id="duty-project-content"></div></dialog>
 </div>
 
 <div id="paper-output" aria-hidden="true"></div><style id="paper-page-style"></style>
 <script src="./seats-ui.js"></script>
+<script src="./duties-ui.js"></script>
 <script>
 // ═══ CONSTANTS ═══
 const SAMPLE_NAMES=['山田太郎','鈴木花子','田中一郎','佐藤美咲','伊藤健二','渡辺由美','中村翔太','小林奈々','加藤大輔','吉田理恵','山口誠','松本優子','井上浩二','木村沙織','林謙一','斎藤実桜','清水義雄','山本千夏','森田勇気','池田真由','橋本拓也','石川光','宮本玲奈','坂本明','尾田恵美','杉山隆一','内田菜摘','前田大輝','長谷川瞳','藤田聡','岡田朱音','西村哲','安田彩香','高橋葵'];
@@ -731,7 +780,7 @@ let pairRules=[],pairPicks=[],previousGroups=[],roleAssignments=new Map(),lastRo
 const $=id=>document.getElementById(id);
 function rosterLabel(p){return (persons.indexOf(p)+1)+'　'+p.name}
 function clearDerived(){roleAssignments=new Map();lastRoleAssignments=null;$('role-status').textContent='';}
-function clearPrivateState(){resetSeatPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
+function clearPrivateState(){resetSeatPrivate();dutyClearPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
 function invalidateOutputs(){$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'}}
 function renderHistory(){const prior=previousGroups.flat().length;$('history-state').textContent=prior?'前回の記録：'+prior+'名・'+previousGroups.length+'班（この画面のメモリのみ）':'前回の班分けは未記録';$('forget-history').disabled=!prior;$('avoid-repeat').disabled=!prior;if(!prior)$('avoid-repeat').checked=false;}
 function rememberGroups(){if(!groups.length)return;previousGroups=groups.map(g=>g.slice());renderHistory();$('history-message').textContent='現在の班分けを前回の記録として保持しました。次の生成から利用できます。';}
@@ -750,7 +799,7 @@ function roleSuffix(p){return roleLabel(p)?'（'+roleLabel(p)+'）':''}
 function setRoleChoices(){clearDerived();lastSwap=null;invalidateOutputs();renderGroups()}
 function notice(message){const el=$('roster-notice');el.hidden=!message;el.textContent=message||''}
 function resetStage(){ $('reveal-screen').classList.remove('active');$('finale-screen').classList.remove('active');$('spotlight').style.display='none';$('stage-idle').style.display='block';$('rv-members').textContent='';$('rv-title').textContent='—';$('rv-count').textContent='';$('finale-sub').textContent='';stopConfetti();}
-function invalidate(){groups=[];seatGroupsChanged();pickedMember=null;lastSwap=null;clearDerived();$('generation-status').textContent='';resetStage();$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'};renderGroups();refreshTabs()}
+function invalidate(){groups=[];seatGroupsChanged();dutyGroupsChanged();pickedMember=null;lastSwap=null;clearDerived();$('generation-status').textContent='';resetStage();$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'};renderGroups();refreshTabs()}
 function refreshTabs(){document.querySelectorAll('.tabs .tab').forEach((b,i)=>{b.disabled=i>=2&&i<=4&&!groups.length;b.setAttribute('aria-current',b.classList.contains('active')?'step':'false')})}
 function appendRoster(list){if(!list.length){notice('名前が見つかりませんでした。名簿の列や見出しを確認してください。');return false}if(persons.length+list.length>500){notice('一度に扱える名簿は500人までです。現在の名簿は変更していません。');return false}persons.push(...list.map(p=>({...p,id:nextId++,absent:false})));renderNames();return true}
 function getPlan(){return planSizes(eligible().length,$('method').value,Number($('param').value),$('remainder-mode').value,Number($('min-size').value))}
@@ -759,20 +808,20 @@ function calm(){return $('calm-mode').checked||matchMedia('(prefers-reduced-moti
 async function toggleStageFull(){try{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen();else alert('この端末では全画面に対応していません。')}catch{alert('全画面に切り替えられませんでした。')}}
 function cancelSwap(){pickedMember=null;renderGroups()}
 function swapMembers(a,b){const x=groups[a[0]],y=groups[b[0]];[x[a[1]],y[b[1]]]=[y[b[1]],x[a[1]]];invalidateOutputs()}
-function pickMember(gi,pi){const next=[gi,pi];if(!pickedMember){pickedMember=next;renderGroups();return}if(pickedMember[0]===gi){pickedMember=pickedMember[1]===pi?null:next;renderGroups();return}const pair=[pickedMember,next];swapMembers(...pair);if(ruleViolations(groups,pairRules).length){swapMembers(...pair);pickedMember=null;renderGroups();$('result-edit-help').textContent='指定した班分け条件に反するため交換できません。';return}lastSwap=pair;seatGroupsChanged();lastRoleAssignments=new Map(roleAssignments);roleAssignments=new Map();pickedMember=null;renderGroups();if(lastRoleAssignments.size)$('role-status').textContent='メンバー変更に伴い役割を解除しました。必要に応じて再割り当てしてください。'}
-function undoSwap(){if(lastSwap){swapMembers(...lastSwap);seatGroupsChanged();roleAssignments=lastRoleAssignments||new Map();lastRoleAssignments=null;lastSwap=null;pickedMember=null;renderGroups();$('role-status').textContent='直前の入れ替えを戻しました。'}}
+function pickMember(gi,pi){const next=[gi,pi];if(!pickedMember){pickedMember=next;renderGroups();return}if(pickedMember[0]===gi){pickedMember=pickedMember[1]===pi?null:next;renderGroups();return}const pair=[pickedMember,next];swapMembers(...pair);if(ruleViolations(groups,pairRules).length){swapMembers(...pair);pickedMember=null;renderGroups();$('result-edit-help').textContent='指定した班分け条件に反するため交換できません。';return}lastSwap=pair;seatGroupsChanged();dutyGroupsChanged();lastRoleAssignments=new Map(roleAssignments);roleAssignments=new Map();pickedMember=null;renderGroups();if(lastRoleAssignments.size)$('role-status').textContent='メンバー変更に伴い役割を解除しました。必要に応じて再割り当てしてください。'}
+function undoSwap(){if(lastSwap){swapMembers(...lastSwap);seatGroupsChanged();dutyGroupsChanged();roleAssignments=lastRoleAssignments||new Map();lastRoleAssignments=null;lastSwap=null;pickedMember=null;renderGroups();$('role-status').textContent='直前の入れ替えを戻しました。'}}
 
 
 // ═══ TABS ═══
 function switchTab(name) {
-  const tabs = ['input','settings','result','reveal','export','seats'];
+  const tabs = ['input','settings','result','reveal','export','seats','duties'];
   if(['result','reveal','export'].includes(name)&&!groups.length){name=persons.length?'settings':'input';}
   if(name!=='reveal'){resetStage();if(document.fullscreenElement===$('stage'))document.exitFullscreen?.().catch(()=>{});}
   tabs.forEach((t, i) => {
     document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
   });
-  if (name === 'settings') { updateGenderSection(); renderRules(); updatePreview(); } if(name==='seats')seatRender(); refreshTabs();
+  if (name === 'settings') { updateGenderSection(); renderRules(); updatePreview(); } if(name==='seats')seatRender(); if(name==='duties')renderDuty(); refreshTabs();
 }
 
 function switchExport(name) {
@@ -830,7 +879,7 @@ function removePerson(i){const removed=persons[i];persons.splice(i,1);pairRules=
 function cycleGender(i){const cur=persons[i].gender;persons[i].gender=cur===null?'m':cur==='m'?'f':null;renderNames();$('name-action-'+i)?.focus()}
 
 function renderNames() {
-  invalidate();seatRosterChanged();renderRules();renderHistory();
+  invalidate();seatRosterChanged();dutyRosterChanged();renderRules();renderHistory();
   const panel = $('names-panel');
   const duplicates=persons.length-new Set(persons.map(p=>p.name)).size;
   notice(duplicates?('同じ名前の人が'+duplicates+'件あります。同姓同名は削除せずに全員を登録しています。不要な重複は個別に削除してください。'):'');
@@ -921,7 +970,7 @@ function doGenerate(){
   try{const p=eligible();if(!p.length)throw Error('出席者を登録してください。');const {sizes}=getPlan();
     const result=constrainedAllocate(p,sizes,{rules:pairRules,previous:previousGroups,avoidRepeat:$('avoid-repeat').checked,order:$('order').value,balance:$('gender-balance-toggle').checked,mode:$('gender-mode').value});
     if(!result.groups){$('generation-status').textContent=result.reason;alert(result.reason);return false}
-    groups=result.groups;seatGroupsChanged();lastSwap=null;pickedMember=null;clearDerived();resetStage();invalidateOutputs();renderGroups();refreshTabs();
+    groups=result.groups;seatGroupsChanged();dutyGroupsChanged();lastSwap=null;pickedMember=null;clearDerived();resetStage();invalidateOutputs();renderGroups();refreshTabs();
     const count=activeRules(p,pairRules).length;
     $('generation-status').textContent='有効な条件 '+count+'件を満たしています。'+($('avoid-repeat').checked?' 前回と同じ組み合わせ：'+result.repeat+'組（可能な範囲で低減。最小保証なし）':'');
     return true;
@@ -1205,8 +1254,9 @@ $('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.
 for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
 document.addEventListener('keydown',e=>{if(!$('tab-reveal').classList.contains('active')||!$('reveal-screen').classList.contains('active')||e.target.matches('input,textarea,select,button'))return;if(e.key==='ArrowRight')navReveal(1);if(e.key==='ArrowLeft')navReveal(-1);if(e.key==='Escape')closeReveal()});
 $('avoid-repeat').addEventListener('change',()=>{invalidate();updatePreview()});
-renderRules();renderHistory();refreshTabs();updatePreview();seatRender();
+renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();
 $('seat-project-dialog').addEventListener('close',()=>{$('seat-project-content').textContent=''});
+$('duty-project-dialog').addEventListener('close',()=>{$('duty-project-content').textContent=''});
 </script>
 <footer style="border-top: 0.5px solid #e0e0e0; padding: 1.5rem 0 1rem; text-align: center;">
   <p style="font-size: 15px; color: #888; margin: 0 0 4px;">「あったらいいのに」を、作ってる。</p>
