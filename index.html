@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>グルーピングツール</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<title>グルーピングツール | まなびたね</title>
+<meta name="referrer" content="no-referrer">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="./grouping-core.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -212,16 +213,67 @@ input:checked+.slider:before{transform:translateX(16px)}
 
 .empty{text-align:center;padding:40px;color:var(--text3)}
 .empty-icon{font-size:36px;display:block;margin-bottom:10px;opacity:.4}
+/* v2: classroom-first, responsive and keyboard-friendly */
+:root{--bg:#f2f5f9;--bg3:#e9eef4;--border:#d6dde7;--border2:#b5c2d2;--text:#172c42;--text2:#43566b;--text3:#5d7086;--accent:#174d78}
+body{font-family:"BIZ UDPGothic","Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px}
+.app{max-width:1080px;padding:26px 18px 48px}
+.header{margin-bottom:22px;padding:23px 26px;border-radius:18px;background:#173c5b;color:#fff}
+.header h1{font-size:clamp(23px,4vw,32px);font-weight:750}
+.header p{color:#e0edf7;font-size:14px}
+.brand{font-size:12px;letter-spacing:.08em;color:#d4e6f5;margin-bottom:5px}
+.privacy{padding:11px 14px;background:#fff;border:1px solid var(--border);border-radius:12px;margin:12px 0 18px;color:var(--text2);font-size:13px}
+.tabs,.export-tabs,.mode-toggle{width:100%;flex-wrap:wrap;gap:5px;padding:5px}
+.tab,.export-tab,.mode-btn{flex:1 1 auto;min-height:44px;font-size:14px;padding:9px 12px;white-space:normal}
+.tab.active,.export-tab.active,.mode-btn.active{background:#174d78;color:#fff}
+.tab:disabled{opacity:.5;cursor:not-allowed}
+.card{padding:22px;border-radius:16px}
+.card-title{font-size:18px;letter-spacing:0;color:var(--text)}
+label.lbl{font-size:14px;color:var(--text)}
+input[type=text],input[type=number],textarea{font-size:16px;min-height:44px}
+.btn,.stage-close,.nav-btn,.finale-btn{min-height:44px;font-size:14px;white-space:normal}
+.btn.primary:hover{background:#123b5c}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #d18b18!important;outline-offset:3px}
+.choice-set{display:flex;flex-wrap:wrap;gap:6px}
+.choice-set label{display:flex;align-items:center;gap:7px;min-height:44px;border:1px solid var(--border2);border-radius:10px;background:#fff;padding:8px 11px;cursor:pointer;font-size:13px;flex:1 1 140px}
+.choice-set label:has(input:checked){border:2px solid #174d78;background:#e6f1fb;padding:7px 10px;color:#143e61;font-weight:700}
+.choice-set input{accent-color:#174d78;width:17px;height:17px;flex:none}
+.name-chip{padding:3px 6px;max-width:100%}
+.name-chip button{min-height:44px;font:inherit;border:0;background:transparent;color:inherit;cursor:pointer;overflow-wrap:anywhere;text-align:left}
+.name-chip .name-action{padding:4px 7px}
+.name-chip .delete-action{min-width:44px;color:#96352d}
+.mbr{font-size:15px;overflow-wrap:anywhere}
+.mbr button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:7px;background:transparent;border:1px solid transparent;border-radius:8px;font:inherit;color:inherit;min-height:44px;overflow-wrap:anywhere;cursor:pointer}
+.mbr button[aria-pressed=true]{border-color:#174d78;background:#e6f1fb}
+.gc .gh{gap:6px;overflow-wrap:anywhere}
+.groups-grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.stage-wrap{aspect-ratio:auto;min-height:420px;max-height:none;height:clamp(420px,60vw,650px)}
+.reveal-screen,.finale-screen{visibility:hidden}.reveal-screen.active,.finale-screen.active{visibility:visible}
+.reveal-screen{padding:76px 12px 80px;justify-content:flex-start;gap:4px}
+.rv-title{font-size:clamp(26px,5vw,52px);max-width:95%;text-align:center;overflow-wrap:anywhere;line-height:1.15}
+.rv-count{margin:0 0 8px}
+.members-list{min-height:0;overflow:auto;max-width:100%;width:100%;align-content:flex-start;flex:1;gap:8px;padding:6px}
+.mp{max-width:100%;overflow-wrap:anywhere;font-size:clamp(14px,2vw,23px)}
+.nav-bar{gap:8px;padding:0 8px;bottom:12px}.progress-dots{display:none}
+#stage:fullscreen{height:100%;border-radius:0}
+body.calm .stage-wrap *,body.calm .stage-wrap{animation:none!important;transition:none!important}
+.color-opt{min-width:44px;min-height:44px}
+#result-edit-help{margin:0 0 10px;color:var(--text2);font-size:13px}
+#paper-output{display:none}
+@media(max-width:600px){.app{padding:12px 10px 30px}.header{padding:18px}.card{padding:15px}.pdf-grid{grid-template-columns:1fr}.col{min-width:min(100%,150px)}.tabs .tab{flex:1 1 28%}.toolbar .btn,.btn-group .btn{flex:1 1 auto;justify-content:center}.upload-zone{padding:18px 10px}.stage-wrap{height:480px}.top-bar{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{body{background:white;color:black}.app,footer{display:none!important}#paper-output{display:block!important;font-size:12pt}#paper-output h1{font-size:18pt;margin:0 0 2mm}#paper-output p{margin:0 0 4mm}#paper-output .paper-grid{columns:var(--paper-cols,3);column-gap:5mm}#paper-output .paper-card{break-inside:avoid;border:1px solid #777;margin:0 0 4mm;padding:2mm;overflow-wrap:anywhere}#paper-output .paper-card h2{font-size:12pt;border-bottom:1px solid #888;padding:1mm;margin:0 0 2mm}#paper-output .paper-name{padding:1mm 0;break-inside:avoid}#paper-output .paper-card.long{break-inside:auto}}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="header">
-    <h1>グルーピングツール</h1>
-    <p>名簿の読み込み・グループ生成・ドラマチック発表・PDF/Excel出力</p>
+    <div class="brand">まなびたね ｜ 先生の道具箱</div><h1>グルーピングツール</h1>
+    <p>名簿から班分け、先生による微調整、教室で発表、印刷・保存まで。</p>
   </div>
 
-  <div class="tabs">
+  <div class="privacy">名簿・結果はこの画面のメモリ内で扱い、アプリは外部へ送信・端末に自動保存しません。再読み込みで消去されます。Excel用ライブラリは外部CDNから取得します。共有端末では終了後に名簿を消去してください。</div>
+  <div class="tabs" aria-label="操作ステップ">
     <button class="tab active" onclick="switchTab('input')">① 名簿</button>
     <button class="tab" onclick="switchTab('settings')">② 設定</button>
     <button class="tab" onclick="switchTab('result')">③ 結果</button>
@@ -239,10 +291,10 @@ input:checked+.slider:before{transform:translateX(16px)}
         <button class="mode-btn" id="mb-manual" onclick="setMode('manual')">✏️ 手動入力</button>
       </div>
       <div id="md-file">
-        <div class="upload-zone" id="dropzone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-zone" id="dropzone" role="button" tabindex="0" aria-label="名簿ファイルを選択" onclick="document.getElementById('file-input').click()">
           <div class="icon">📂</div>
           <p>CSV・Excel・テキストをドロップ、またはクリックして選択</p>
-          <small>.csv / .xlsx / .xls / .txt 対応（列に「性別」があれば自動読み込み）</small>
+          <small>.csv / .xlsx / .xls / .txt 対応（「氏名」「性別」の見出し付きCSV・Excelに対応）</small>
         </div>
         <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.txt" onchange="handleFile(this)">
         <div style="margin-top:12px">
@@ -266,6 +318,7 @@ input:checked+.slider:before{transform:translateX(16px)}
       </div>
     </div>
 
+    <div id="roster-notice" class="hint-box" role="status" hidden></div>
     <div id="names-panel" style="display:none" class="card">
       <div class="stats" id="stats-bar">
         <div class="stat"><div class="v" id="cnt-display">0</div><div class="l">名</div></div>
@@ -279,7 +332,7 @@ input:checked+.slider:before{transform:translateX(16px)}
         <span style="background:#E6F1FB;border:1px solid #B5D4F4;color:#185FA5;border-radius:20px;padding:2px 8px;font-size:11px;cursor:default">男</span>
         <span style="background:#FBEAF0;border:1px solid #F4B5CB;color:#993556;border-radius:20px;padding:2px 8px;font-size:11px;cursor:default">女</span>
         <span style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:2px 8px;font-size:11px;cursor:default">未設定</span>
-        ← の順に切り替わります
+        ← の順に切り替わります。性別の設定は必要な場合のみ。
       </div>
       <div class="names-wrap" id="names-preview"></div>
       <div id="gender-stats-row" class="gender-legend" style="display:none;margin-top:12px"></div>
@@ -302,14 +355,14 @@ input:checked+.slider:before{transform:translateX(16px)}
         </div>
         <div class="col">
           <label class="lbl" id="param-label">1グループの人数</label>
-          <input type="number" id="param" value="5" min="1" onchange="updatePreview()">
+          <input type="number" id="param" value="5" min="1" max="500" step="1" onchange="updatePreview()">
         </div>
         <div class="col">
           <label class="lbl">並び順</label>
           <select id="order">
             <option value="random">ランダム（シャッフル）</option>
             <option value="seq">リスト順</option>
-            <option value="alpha">50音順</option>
+            <option value="alpha">名前順（文字順）</option>
           </select>
         </div>
       </div>
@@ -328,7 +381,7 @@ input:checked+.slider:before{transform:translateX(16px)}
           </div>
           <div class="col" id="min-size-col" style="display:none">
             <label class="lbl">1グループの最小人数</label>
-            <input type="number" id="min-size" value="3" min="1" max="20" onchange="updatePreview()">
+            <input type="number" id="min-size" value="3" min="1" max="500" step="1" onchange="updatePreview()">
           </div>
         </div>
         <div id="remainder-hint" style="font-size:12px;color:var(--text2);margin-top:8px"></div>
@@ -389,8 +442,9 @@ input:checked+.slider:before{transform:translateX(16px)}
       <button class="btn primary" onclick="switchTab('reveal');startReveal()" style="background:#534AB7;border-color:#534AB7">✨ 発表演出を開始</button>
       <button class="btn" onclick="switchTab('export')">📄 出力</button>
       <span style="flex:1"></span>
-      <span id="result-info" style="font-size:12px;color:var(--text2)"></span>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="teacher-gender" onchange="renderGroups()"> 先生用：性別を表示</label><span id="result-info" style="font-size:12px;color:var(--text2)"></span>
     </div>
+    <div id="result-edit-help" role="status">入れ替えたい2人の名前を順に選択すると、別の班へ移動できます。</div><div class="btn-group"><button class="btn" id="undo-swap" onclick="undoSwap()" disabled>↶ 入れ替えを戻す</button><button class="btn" onclick="cancelSwap()">選択解除</button></div>
     <div class="groups-grid" id="groups-grid">
       <div class="empty"><span class="empty-icon">🗂</span>グループを生成してください</div>
     </div>
@@ -400,8 +454,8 @@ input:checked+.slider:before{transform:translateX(16px)}
   <div id="tab-reveal" class="section">
     <div class="toolbar" style="margin-bottom:14px">
       <button class="btn primary" onclick="startReveal()" style="background:#534AB7;border-color:#534AB7">▶ 演出スタート</button>
-      <button class="btn" onclick="regenerate();startReveal()">🔀 再シャッフルして演出</button>
-      <span id="reveal-hint" style="font-size:12px;color:var(--text2);margin-left:4px"></span>
+      <button class="btn" onclick="if(regenerate())startReveal()">🔀 再シャッフルして演出</button>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="calm-mode" onchange="setCalm()"> 演出を控える</label><button class="btn" onclick="toggleStageFull()">全画面</button><span id="reveal-hint" style="font-size:12px;color:var(--text2);margin-left:4px"></span>
     </div>
     <div class="stage-wrap" id="stage">
       <div class="stage-idle" id="stage-idle">
@@ -445,7 +499,7 @@ input:checked+.slider:before{transform:translateX(16px)}
     <!-- PDF パネル -->
     <div id="ep-pdf" class="export-panel active">
       <div class="card">
-        <div class="card-title">PDF出力設定</div>
+        <div class="card-title">PDF・印刷設定</div><p style="margin-bottom:12px;color:var(--text2)">ブラウザーの印刷画面で「PDFに保存」を選ぶと、日本語名簿を端末のフォントで出力できます。</p><div class="row" style="margin-bottom:12px"><div class="col"><label class="lbl" for="paper-size">用紙</label><select id="paper-size"><option value="A4">A4</option><option value="A3">A3</option></select></div><div class="col"><label class="lbl" for="paper-orientation">向き</label><select id="paper-orientation"><option value="portrait">たて</option><option value="landscape">よこ</option></select></div></div>
         <div class="pdf-grid">
           <div>
             <label class="lbl">タイトル</label>
@@ -478,13 +532,13 @@ input:checked+.slider:before{transform:translateX(16px)}
             <label class="lbl">性別列の表示</label>
             <select id="pdf-gender">
               <option value="show">表示する（設定済みのみ）</option>
-              <option value="hide">表示しない</option>
+              <option value="hide" selected>表示しない</option>
             </select>
           </div>
         </div>
         <div class="sep"></div>
         <div class="btn-group">
-          <button class="btn primary" onclick="downloadPDF()">📥 PDFをダウンロード</button>
+          <button class="btn primary" onclick="downloadPDF()">📥 PDFとして保存（印刷画面）</button>
           <button class="btn" onclick="printGroups()">🖨 印刷</button>
         </div>
         <div id="pdf-status" style="margin-top:12px;font-size:13px;color:var(--text2);display:none"></div>
@@ -515,7 +569,7 @@ input:checked+.slider:before{transform:translateX(16px)}
             <label class="lbl">性別列</label>
             <select id="xl-gender">
               <option value="show">含める</option>
-              <option value="hide">含めない</option>
+              <option value="hide" selected>含めない</option>
             </select>
           </div>
         </div>
@@ -545,7 +599,7 @@ input:checked+.slider:before{transform:translateX(16px)}
             <label class="lbl">性別列</label>
             <select id="csv-gender">
               <option value="show">含める</option>
-              <option value="hide">含めない</option>
+              <option value="hide" selected>含めない</option>
             </select>
           </div>
           <div>
@@ -568,6 +622,7 @@ input:checked+.slider:before{transform:translateX(16px)}
   </div>
 </div>
 
+<div id="paper-output" aria-hidden="true"></div><style id="paper-page-style"></style>
 <script>
 // ═══ CONSTANTS ═══
 const SAMPLE_NAMES=['山田太郎','鈴木花子','田中一郎','佐藤美咲','伊藤健二','渡辺由美','中村翔太','小林奈々','加藤大輔','吉田理恵','山口誠','松本優子','井上浩二','木村沙織','林謙一','斎藤実桜','清水義雄','山本千夏','森田勇気','池田真由','橋本拓也','石川光','宮本玲奈','坂本明','尾田恵美','杉山隆一','内田菜摘','前田大輝','長谷川瞳','藤田聡','岡田朱音','西村哲','安田彩香','高橋葵'];
@@ -587,15 +642,33 @@ let revealIdx = 0;
 let confettiAnim = null;
 let confettiParticles = [];
 let selectedColor = 'blue';
+let pickedMember=null, lastSwap=null, fileEpoch=0;
+const $=id=>document.getElementById(id);
+function notice(message){const el=$('roster-notice');el.hidden=!message;el.textContent=message||''}
+function resetStage(){ $('reveal-screen').classList.remove('active');$('finale-screen').classList.remove('active');$('spotlight').style.display='none';$('stage-idle').style.display='block';$('rv-members').textContent='';$('rv-title').textContent='—';$('rv-count').textContent='';$('finale-sub').textContent='';stopConfetti();}
+function invalidate(){groups=[];pickedMember=null;lastSwap=null;resetStage();$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'};renderGroups();refreshTabs()}
+function refreshTabs(){document.querySelectorAll('.tabs .tab').forEach((b,i)=>{b.disabled=i>=2&&!groups.length;b.setAttribute('aria-current',b.classList.contains('active')?'step':'false')})}
+function appendRoster(list){if(!list.length){notice('名前が見つかりませんでした。名簿の列や見出しを確認してください。');return false}if(persons.length+list.length>500){notice('一度に扱える名簿は500人までです。現在の名簿は変更していません。');return false}persons.push(...list);renderNames();return true}
+function getPlan(){return planSizes(persons.length,$('method').value,Number($('param').value),$('remainder-mode').value,Number($('min-size').value))}
+function setCalm(){document.body.classList.toggle('calm',$('calm-mode').checked);if($('calm-mode').checked)stopConfetti()}
+function calm(){return $('calm-mode').checked||matchMedia('(prefers-reduced-motion: reduce)').matches}
+async function toggleStageFull(){try{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen();else alert('この端末では全画面に対応していません。')}catch{alert('全画面に切り替えられませんでした。')}}
+function cancelSwap(){pickedMember=null;renderGroups()}
+function swapMembers(a,b){const x=groups[a[0]],y=groups[b[0]];[x[a[1]],y[b[1]]]=[y[b[1]],x[a[1]]];$('csv-preview').textContent='';$('csv-preview').style.display='none';$('paper-output').textContent=''}
+function pickMember(gi,pi){const next=[gi,pi];if(!pickedMember){pickedMember=next;renderGroups();return}if(pickedMember[0]===gi){pickedMember=pickedMember[1]===pi?null:next;renderGroups();return}lastSwap=[pickedMember,next];swapMembers(...lastSwap);pickedMember=null;renderGroups()}
+function undoSwap(){if(lastSwap){swapMembers(...lastSwap);lastSwap=null;pickedMember=null;renderGroups()}}
+
 
 // ═══ TABS ═══
 function switchTab(name) {
   const tabs = ['input','settings','result','reveal','export'];
+  if(['result','reveal','export'].includes(name)&&!groups.length){name=persons.length?'settings':'input';}
+  if(name!=='reveal')resetStage();
   tabs.forEach((t, i) => {
     document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
   });
-  if (name === 'settings') { updateGenderSection(); updatePreview(); }
+  if (name === 'settings') { updateGenderSection(); updatePreview(); } refreshTabs();
 }
 
 function switchExport(name) {
@@ -617,94 +690,46 @@ function setMode(m) {
 
 // ═══ SAMPLE ═══
 function loadSample() {
-  persons = SAMPLE_NAMES.map((n, i) => ({ name: n, gender: SAMPLE_GENDERS[i] }));
+  if(persons.length&&!confirm('現在の名簿をサンプルで置き換えますか？'))return;
+  fileEpoch++; persons = SAMPLE_NAMES.map((n, i) => ({ name: n, gender: SAMPLE_GENDERS[i] }));
   renderNames();
 }
 
 // ═══ FILE INPUT ═══
-function handleFile(inp) {
-  const f = inp.files[0]; if (!f) return;
-  const ext = f.name.split('.').pop().toLowerCase();
-  if (ext === 'xlsx' || ext === 'xls') {
-    const reader = new FileReader();
-    reader.onload = e => parseExcelRoster(new Uint8Array(e.target.result));
-    reader.readAsArrayBuffer(f);
-  } else {
-    const reader = new FileReader();
-    reader.onload = e => parseTextRoster(e.target.result);
-    reader.readAsText(f, 'UTF-8');
-  }
-  inp.value = '';
+async function handleFile(inp){
+  const f=inp.files[0];if(!f)return;inp.value='';await readRosterFile(f);
 }
-
-function parseExcelRoster(buffer) {
-  try {
-    const wb = XLSX.read(buffer, { type: 'array' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-    if (!rows.length) return;
-    const header = rows[0].map(c => String(c || '').trim());
-    const nameIdx = header.findIndex(h => /名前|氏名|name/i.test(h));
-    const genderIdx = header.findIndex(h => /性別|gender/i.test(h));
-    const newPersons = [];
-    for (let i = 1; i < rows.length; i++) {
-      const row = rows[i];
-      const nameVal = nameIdx >= 0 ? row[nameIdx] : row[0];
-      const n = String(nameVal || '').trim().replace(/["'「」]/g, '');
-      if (!n || /^(氏名|名前|no\.?|番号|\d+)$/i.test(n)) continue;
-      let g = null;
-      if (genderIdx >= 0) {
-        const gv = String(row[genderIdx] || '').trim();
-        if (/^(m|男|male|boy)$/i.test(gv)) g = 'm';
-        else if (/^(f|女|female|girl)$/i.test(gv)) g = 'f';
-      }
-      newPersons.push({ name: n, gender: g });
-    }
-    persons = [...persons, ...newPersons].filter((p, i, a) => a.findIndex(q => q.name === p.name) === i);
-    renderNames();
-  } catch(e) { alert('Excelの読み込みに失敗しました: ' + e.message); }
+async function readRosterFile(f){
+  if(f.size>5*1024*1024){notice('5MB以下の名簿を選んでください。');return}
+  const epoch=++fileEpoch,ext=f.name.split('.').pop().toLowerCase();
+  try{
+    const buffer=await f.arrayBuffer();if(epoch!==fileEpoch)return;
+    if(ext==='xlsx'||ext==='xls')parseExcelRoster(new Uint8Array(buffer));
+    else if(ext==='csv'||ext==='txt'){
+      let value;try{const bytes=new Uint8Array(buffer);value=(bytes[0]===255&&bytes[1]===254)||(bytes[0]===254&&bytes[1]===255)?new TextDecoder(bytes[0]===255?'utf-16le':'utf-16be',{fatal:true}).decode(buffer):new TextDecoder('utf-8',{fatal:true}).decode(buffer)}catch{value=new TextDecoder('shift_jis',{fatal:true}).decode(buffer)}
+      parseTextRoster(value);
+    }else notice('CSV・Excel・TXTファイルを選んでください。');
+  }catch(e){notice('名簿を読み込めませんでした。ファイル形式・文字コード・区切りを確認してください。')}
 }
-
-function parseTextRoster(text) {
-  const lines = text.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
-  const parsed = [];
-  lines.forEach(line => {
-    line.split(/,|、|\t/).forEach(c => {
-      const n = c.trim().replace(/["'「」]/g, '');
-      if (n && !/^(氏名|名前|name|no\.?|番号|\d+)$/i.test(n)) parsed.push({ name: n, gender: null });
-    });
-  });
-  persons = [...persons, ...parsed].filter((p, i, a) => a.findIndex(q => q.name === p.name) === i);
-  renderNames();
+function parseExcelRoster(buffer){
+  if(typeof XLSX==='undefined'){notice('Excelライブラリを読み込めません。接続を確認するかCSVをご利用ください。');return}
+  const wb=XLSX.read(buffer,{type:'array',sheetRows:502});
+  const ws=wb.Sheets[wb.SheetNames[0]];if(!ws){notice('シートが空です。');return}
+  appendRoster(rosterRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,blankrows:false}),true));
 }
-
-function parsePaste() {
-  const items = document.getElementById('paste-input').value.split(/[\r\n,、]+/).map(s => s.trim()).filter(Boolean);
-  const newP = items.map(n => ({ name: n, gender: null }));
-  persons = [...persons, ...newP].filter((p, i, a) => a.findIndex(q => q.name === p.name) === i);
-  renderNames();
-}
-
-function addManual() {
-  const inp = document.getElementById('manual-name');
-  const v = inp.value.trim();
-  if (v && !persons.find(p => p.name === v)) { persons.push({ name: v, gender: null }); renderNames(); }
-  inp.value = ''; inp.focus();
-}
-
-function clearNames() { persons = []; groups = []; renderNames(); }
-
-function removePerson(i) { persons.splice(i, 1); renderNames(); }
-
-function cycleGender(i) {
-  const cur = persons[i].gender;
-  persons[i].gender = cur === null ? 'm' : cur === 'm' ? 'f' : null;
-  renderNames();
-}
+function parseTextRoster(value){appendRoster(rosterRows(parseDelimited(value)))}
+function parsePaste(){const el=$('paste-input');try{if(appendRoster(rosterRows(parseDelimited(el.value))))el.value=''}catch(e){notice(e.message)}}
+function addManual(){const inp=$('manual-name'),v=inp.value.trim();if(v&&appendRoster([{name:v,gender:null}]))inp.value='';inp.focus()}
+function clearNames(){if(persons.length&&!confirm('名簿・班分け結果をすべて消去しますか？'))return;fileEpoch++;persons=[];$('paste-input').value='';$('manual-name').value='';$('file-input').value='';$('teacher-gender').checked=false;for(const [id,value] of [['prefix','グループ'],['pdf-title','グループ分け名簿'],['xl-title','グループ分け名簿'],['csv-title','グループ分け名簿'],['pdf-sub',''],['xl-sub','']])$(id).value=value;for(const id of ['pdf-gender','xl-gender','csv-gender']){$(id).value='hide';$(id).dispatchEvent(new Event('change'))}renderNames();switchTab('input')}
+function removePerson(i){persons.splice(i,1);renderNames()}
+function cycleGender(i){const cur=persons[i].gender;persons[i].gender=cur===null?'m':cur==='m'?'f':null;renderNames();$('name-action-'+i)?.focus()}
 
 function renderNames() {
-  const panel = document.getElementById('names-panel');
-  if (!persons.length) { panel.style.display = 'none'; return; }
+  invalidate();
+  const panel = $('names-panel');
+  const duplicates=persons.length-new Set(persons.map(p=>p.name)).size;
+  notice(duplicates?('同じ名前の人が'+duplicates+'件あります。同姓同名は削除せずに全員を登録しています。不要な重複は個別に削除してください。'):'');
+  if (!persons.length) { panel.style.display = 'none'; $('names-preview').textContent='';$('stats-bar').textContent='';$('gender-stats-row').textContent='';updateGenderSection();updatePreview();return; }
   panel.style.display = 'block';
   const mc = persons.filter(p => p.gender === 'm').length;
   const fc = persons.filter(p => p.gender === 'f').length;
@@ -724,30 +749,10 @@ function renderNames() {
     const tag = p.gender === 'm' ? '男' : p.gender === 'f' ? '女' : '－';
     const tagOpacity = p.gender ? '.75' : '.35';
 
-    const chip = document.createElement('span');
-    chip.className = 'name-chip ' + cls;
-    chip.title = 'クリックで性別切り替え';
-    chip.style.cursor = 'pointer';
-
-    const label = document.createElement('span');
-    label.textContent = p.name;
-
-    const tagEl = document.createElement('span');
-    tagEl.textContent = ' ' + tag;
-    tagEl.style.cssText = 'font-size:10px;opacity:' + tagOpacity + ';margin-left:3px';
-
-    const delBtn = document.createElement('button');
-    delBtn.textContent = '✕';
-    delBtn.style.cssText = 'padding:0 4px;margin-left:4px;line-height:1;background:none;border:none;cursor:pointer;font-size:12px;color:#a8a7a4;font-family:inherit;flex-shrink:0';
-
-    chip.appendChild(label);
-    chip.appendChild(tagEl);
-    chip.appendChild(delBtn);
-
-    chip.addEventListener('click', () => { cycleGender(i); });
-    chip.onclick = () => { cycleGender(i); };
-    delBtn.addEventListener('click', function(e) { e.stopPropagation(); removePerson(i); });
-    delBtn.onclick = function(e) { e.stopPropagation(); removePerson(i); };
+    const chip=document.createElement('span');chip.className='name-chip '+cls;
+    const label=document.createElement('button');label.type='button';label.className='name-action';label.id='name-action-'+i;label.textContent=p.name+' ('+tag+')';label.setAttribute('aria-label',p.name+' 性別 '+(p.gender?tag:'未設定')+'。切り替え');label.addEventListener('click',()=>cycleGender(i));
+    const delBtn=document.createElement('button');delBtn.type='button';delBtn.className='delete-action';delBtn.textContent='×';delBtn.setAttribute('aria-label',p.name+' を削除');delBtn.addEventListener('click',()=>{removePerson(i);$('name-action-'+Math.min(i,persons.length-1))?.focus()});
+    chip.append(label,delBtn);
 
     wrap.appendChild(chip);
   });
@@ -769,6 +774,7 @@ function updateGenderSection() {
   const fc = persons.filter(p => p.gender === 'f').length;
   const sec = document.getElementById('gender-balance-section');
   sec.style.display = (mc + fc > 0) ? 'block' : 'none';
+  if(mc+fc===0){$('gender-balance-toggle').checked=false;$('gender-balance-options').style.display='none'}
 }
 
 document.getElementById('remainder-mode').addEventListener('change', function() {
@@ -781,221 +787,57 @@ document.getElementById('gender-balance-toggle').addEventListener('change', func
   updatePreview();
 });
 
-function updatePreview() {
-  const method = document.getElementById('method').value;
-  const param = parseInt(document.getElementById('param').value) || 5;
-  const remMode = document.getElementById('remainder-mode').value;
-  const minSz = parseInt(document.getElementById('min-size').value) || 3;
-  const n = persons.length || 34;
-  const lbl = document.getElementById('param-label');
-  const hint = document.getElementById('preview-hint');
-  const warn = document.getElementById('warn-box');
-  warn.style.display = 'none';
-
-  let numGroups, baseSize, rem, hintText = '', warnText = '';
-
-  if (method === 'bySize') {
-    lbl.textContent = '1グループの人数';
-    numGroups = Math.ceil(n / param);
-    rem = n % param;
-    if (remMode === 'distribute') {
-      hintText = rem === 0
-        ? `${n}人 → ${numGroups}グループ（各${param}人）`
-        : `${n}人 → ${numGroups - 1}グループ（${param}人）＋最後の1グループ（${rem}人）→ 余り${rem}人を${numGroups-1}グループに分散 → 計${numGroups-1}グループ`;
-    } else if (remMode === 'new-group') {
-      hintText = rem === 0
-        ? `${n}人 → ${numGroups}グループ（各${param}人）`
-        : `${n}人 → ${numGroups - 1}グループ（${param}人）＋新グループ（${rem}人）= 計${numGroups}グループ`;
-    } else {
-      const { groupCount, sizes, warn: w } = calcMinSize(n, param, 'bySize', minSz);
-      hintText = `${n}人 → ${groupCount}グループ（最小${minSz}人を確保して調整）`;
-      if (w) { warnText = w; warn.style.display = 'block'; }
-    }
-  } else {
-    lbl.textContent = 'グループ数';
-    baseSize = Math.floor(n / param);
-    rem = n % param;
-    if (remMode === 'distribute') {
-      hintText = rem === 0
-        ? `${n}人 ÷ ${param}グループ → 各${baseSize}人`
-        : `${n}人 ÷ ${param}グループ → ${rem}グループが${baseSize + 1}人、残り${param - rem}グループが${baseSize}人`;
-    } else if (remMode === 'new-group') {
-      hintText = rem === 0
-        ? `${n}人 ÷ ${param}グループ → 各${baseSize}人`
-        : `${n}人 ÷ ${param}グループ（各${baseSize}人）→ 余り${rem}人で新グループ = 計${param + 1}グループ`;
-    } else {
-      const { groupCount, sizes, warn: w } = calcMinSize(n, param, 'byCount', minSz);
-      hintText = `${n}人 → ${groupCount}グループ（最小${minSz}人を確保して調整）`;
-      if (w) { warnText = w; warn.style.display = 'block'; }
-    }
-  }
-
-  hint.textContent = hintText;
-  if (warnText) { warn.textContent = '⚠ ' + warnText; }
-
-  // gender preview
-  const gbOn = document.getElementById('gender-balance-toggle').checked;
-  const mc = persons.filter(p => p.gender === 'm').length;
-  const fc = persons.filter(p => p.gender === 'f').length;
-  const gPrev = document.getElementById('gender-preview');
-  if (gbOn && (mc + fc) > 0) {
-    const estG = parseInt(document.getElementById('param').value) || 5;
-    const estGroups = method === 'bySize' ? Math.ceil(persons.length / estG) : estG;
-    const mPer = estGroups > 0 ? (mc / estGroups).toFixed(1) : 0;
-    const fPer = estGroups > 0 ? (fc / estGroups).toFixed(1) : 0;
-    gPrev.textContent = `各グループに男子約${mPer}人・女子約${fPer}人を目標に配分します`;
-  }
-}
-
-// ── min-size helper ──
-function calcMinSize(n, param, method, minSz) {
-  let groupCount = method === 'bySize' ? Math.ceil(n / param) : param;
-  let warn = '';
-  if (minSz > n) { warn = `最小人数(${minSz})が総人数(${n})を超えています。全員1グループになります。`; groupCount = 1; }
-  else {
-    // Reduce groupCount until every group can have >= minSz
-    while (groupCount > 1 && Math.floor(n / groupCount) < minSz) groupCount--;
-  }
-  return { groupCount, warn };
+function updatePreview(){
+  const hint=$('preview-hint'),warn=$('warn-box');
+  $('param-label').textContent=$('method').value==='bySize'?'1グループの目安人数':'グループ数';
+  $('min-size-col').style.display=$('remainder-mode').value==='min-size'?'block':'none';
+  warn.style.display='none';$('gender-preview').textContent='';
+  if(!persons.length){hint.textContent='最初に名簿を登録してください。';return}
+  try{
+    const {sizes,warnings}=getPlan(),count=new Map();
+    sizes.forEach(n=>count.set(n,(count.get(n)||0)+1));
+    hint.textContent=persons.length+'人 → '+sizes.length+'班（'+[...count].map(([size,num])=>size+'人 × '+num+'班').join('、')+'）';
+    if(warnings.length){warn.textContent='⚠ '+warnings.join(' ');warn.style.display='block'}
+    if($('gender-balance-toggle').checked){const m=persons.filter(p=>p.gender==='m').length,f=persons.filter(p=>p.gender==='f').length; $('gender-preview').textContent='設定済み：男子 '+m+'人・女子 '+f+'人／未設定 '+(persons.length-m-f)+'人。人数枠を守り、可能な範囲で配分します。'}
+  }catch(e){hint.textContent='設定を見直してください。';warn.textContent=e.message;warn.style.display='block'}
 }
 
 // ═══ GROUP NAME ═══
 function getGroupName(i) {
   const prefix = document.getElementById('prefix').value || 'グループ';
   const fmt = document.getElementById('fmt').value;
-  if (fmt === 'alpha') return prefix + String.fromCharCode(65 + i);
+  if (fmt === 'alpha') return prefix + alphaNumber(i);
   if (fmt === 'kanji') return prefix + (KANJI[i] || i + 1);
   return prefix + (i + 1);
 }
 
 // ═══ GENERATE ═══
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+function doGenerate(){
+  try{const {sizes}=getPlan();groups=allocate(persons,sizes,{order:$('order').value,balance:$('gender-balance-toggle').checked,mode:$('gender-mode').value});lastSwap=null;pickedMember=null;resetStage();$('csv-preview').textContent='';$('csv-preview').style.display='none';$('paper-output').textContent='';renderGroups();refreshTabs();return true}
+  catch(e){alert(e.message);return false}
 }
-
-function doGenerate() {
-  const method = document.getElementById('method').value;
-  const param = parseInt(document.getElementById('param').value) || 5;
-  const order = document.getElementById('order').value;
-  const remMode = document.getElementById('remainder-mode').value;
-  const minSz = parseInt(document.getElementById('min-size').value) || 3;
-  const genderBalance = document.getElementById('gender-balance-toggle').checked;
-  const genderMode = document.getElementById('gender-mode').value;
-
-  if (genderBalance && document.getElementById('gender-balance-section').style.display !== 'none') {
-    doGenerateGenderBalanced(method, param, order, remMode, minSz, genderMode);
-  } else {
-    doGenerateSimple(method, param, order, remMode, minSz);
-  }
-}
-
-function sortPersons(arr, order) {
-  if (order === 'random') return shuffle(arr);
-  if (order === 'alpha') return [...arr].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-  return [...arr];
-}
-
-function buildGroupsFromSorted(sorted, numGroups) {
-  const g = Array.from({ length: numGroups }, () => []);
-  sorted.forEach((p, i) => g[i % numGroups].push(p));
-  return g;
-}
-
-function calcNumGroups(method, param, n, remMode, minSz) {
-  let numGroups;
-  if (method === 'bySize') {
-    numGroups = Math.ceil(n / param);
-    if (remMode === 'distribute' && n % param !== 0) numGroups = numGroups - 1;
-    if (remMode === 'min-size') {
-      const { groupCount } = calcMinSize(n, param, 'bySize', minSz);
-      numGroups = groupCount;
-    }
-  } else {
-    numGroups = param;
-    if (remMode === 'new-group' && n % param !== 0) numGroups = param + 1;
-    if (remMode === 'min-size') {
-      const { groupCount } = calcMinSize(n, param, 'byCount', minSz);
-      numGroups = groupCount;
-    }
-  }
-  return Math.max(1, numGroups);
-}
-
-function doGenerateSimple(method, param, order, remMode, minSz) {
-  const sorted = sortPersons(persons, order);
-  const numGroups = calcNumGroups(method, param, sorted.length, remMode, minSz);
-  groups = buildGroupsFromSorted(sorted, numGroups);
-}
-
-function doGenerateGenderBalanced(method, param, order, remMode, minSz, genderMode) {
-  const numGroups = calcNumGroups(method, param, persons.length, remMode, minSz);
-  const males = sortPersons(persons.filter(p => p.gender === 'm'), order);
-  const females = sortPersons(persons.filter(p => p.gender === 'f'), order);
-  const unset = sortPersons(persons.filter(p => p.gender === null), order);
-
-  const g = Array.from({ length: numGroups }, () => []);
-
-  // Distribute males round-robin
-  males.forEach((p, i) => g[i % numGroups].push(p));
-  // Distribute females round-robin (starting from group that has fewest so far)
-  females.forEach((p, i) => {
-    // Find group with least members
-    const minIdx = g.reduce((mi, grp, gi) => grp.length < g[mi].length ? gi : mi, 0);
-    g[minIdx].push(p);
-  });
-  // Distribute unset
-  unset.forEach((p, i) => {
-    const minIdx = g.reduce((mi, grp, gi) => grp.length < g[mi].length ? gi : mi, 0);
-    g[minIdx].push(p);
-  });
-  groups = g;
-}
-
-function generateAndGoResult() {
-  if (!persons.length) { alert('名前を入力してください'); switchTab('input'); return; }
-  doGenerate(); renderGroups(); switchTab('result');
-}
-
-function generateAndGoReveal() {
-  if (!persons.length) { alert('名前を入力してください'); switchTab('input'); return; }
-  doGenerate(); renderGroups(); switchTab('reveal'); startReveal();
-}
-
-function regenerate() {
-  if (!persons.length) return;
-  doGenerate(); renderGroups();
-}
+function generateAndGoResult(){if(!persons.length){alert('名前を入力してください');switchTab('input');return}if(doGenerate())switchTab('result')}
+function generateAndGoReveal(){if(!persons.length){alert('名前を入力してください');switchTab('input');return}if(doGenerate()){switchTab('reveal');startReveal()}}
+function regenerate(){return persons.length?doGenerate():false}
 
 // ═══ RENDER GROUPS ═══
-function renderGroups() {
-  const grid = document.getElementById('groups-grid');
-  const useGender = persons.some(p => p.gender !== null);
-  document.getElementById('result-info').textContent = `${persons.length}人 → ${groups.length}グループ`;
-  document.getElementById('reveal-hint').textContent = `${groups.length}グループ生成済み — 演出スタートをクリック`;
-  grid.innerHTML = groups.map((g, i) => {
-    const c = GROUP_ACCENT_COLORS[i % GROUP_ACCENT_COLORS.length];
-    const l = GROUP_ACCENT_LIGHTS[i % GROUP_ACCENT_LIGHTS.length];
-    const mc = g.filter(p => p.gender === 'm').length;
-    const fc = g.filter(p => p.gender === 'f').length;
-    const gInfo = useGender ? `<span style="font-size:11px;opacity:.7;font-weight:400">${mc>0?`♂${mc}`:''}${fc>0?`♀${fc}`:''}</span>` : '';
-    return `<div class="gc">
-      <div class="gh" style="background:${l};color:${c}">
-        <span>${getGroupName(i)} ${gInfo}</span>
-        <span style="font-size:11px;opacity:.65">${g.length}名</span>
-      </div>
-      <div class="gb">${g.map((p, j) => `
-        <div class="mbr">
-          <span class="mnum">${j + 1}</span>${p.name}
-          ${useGender && p.gender ? `<span class="gender-tag ${p.gender}">${p.gender === 'm' ? '男' : '女'}</span>` : ''}
-        </div>`).join('')}
-      </div>
-    </div>`;
-  }).join('');
+function renderGroups(){
+  const grid=$('groups-grid'),useGender=$('teacher-gender').checked;
+  $('result-info').textContent=groups.length?persons.length+'人 → '+groups.length+'班':'';
+  $('reveal-hint').textContent=groups.length?groups.length+'班を発表できます':'';
+  $('undo-swap').disabled=!lastSwap;
+  $('result-edit-help').textContent=pickedMember?'選択中：'+groups[pickedMember[0]][pickedMember[1]].name+'。別の班の名前を選んでください。':'入れ替えたい2人の名前を順に選択すると、別の班へ移動できます。';
+  grid.textContent='';
+  if(!groups.length){grid.textContent='名簿・設定が変更されたら、グループを生成してください。';return}
+  groups.forEach((g,i)=>{
+    const gc=document.createElement('div');gc.className='gc';
+    const gh=document.createElement('div');gh.className='gh';gh.style.background=GROUP_ACCENT_LIGHTS[i%GROUP_ACCENT_LIGHTS.length];gh.style.color=GROUP_ACCENT_COLORS[i%GROUP_ACCENT_COLORS.length];
+    const name=document.createElement('span');name.textContent=getGroupName(i);
+    const count=document.createElement('span');count.textContent=g.length+'名'+(useGender?'（男'+g.filter(p=>p.gender==='m').length+'・女'+g.filter(p=>p.gender==='f').length+'）':'');gh.append(name,count);
+    const gb=document.createElement('div');gb.className='gb';
+    g.forEach((p,j)=>{const line=document.createElement('div');line.className='mbr';const btn=document.createElement('button');btn.type='button';btn.id='member-'+i+'-'+j;btn.textContent=(j+1)+'. '+p.name+(useGender&&p.gender?'（'+(p.gender==='m'?'男':'女')+'）':'');btn.setAttribute('aria-pressed',String(pickedMember?.[0]===i&&pickedMember?.[1]===j));btn.addEventListener('click',()=>{pickMember(i,j);$('member-'+i+'-'+j)?.focus()});line.append(btn);gb.append(line)});
+    gc.append(gh,gb);grid.append(gc);
+  });
 }
 
 // ═══ REVEAL ═══
@@ -1009,35 +851,17 @@ function startReveal() {
 }
 
 function buildDots() {
-  document.getElementById('progress-dots').innerHTML = groups.map((_, i) =>
-    `<div class="dot${i === 0 ? ' active' : ''}" id="dot-${i}" onclick="showReveal(${i})"></div>`
-  ).join('');
+  $('progress-dots').textContent='';
 }
 
-function showReveal(idx) {
-  const screen = document.getElementById('reveal-screen');
-  screen.classList.remove('active');
-  setTimeout(() => {
-    revealIdx = idx;
-    const g = groups[idx];
-    const name = getGroupName(idx);
-    const c = GROUP_ACCENT_COLORS[idx % GROUP_ACCENT_COLORS.length];
-    const useGender = persons.some(p => p.gender !== null);
-    const mc = g.filter(p => p.gender === 'm').length;
-    const fc = g.filter(p => p.gender === 'f').length;
-    document.getElementById('color-bar').style.background = c;
-    document.getElementById('counter-badge').textContent = `${idx + 1} / ${groups.length}`;
-    document.getElementById('rv-title').textContent = name;
-    document.getElementById('rv-count').textContent = `${g.length}名${useGender && (mc+fc>0) ? ` (♂${mc} ♀${fc})` : ''}`;
-    document.getElementById('rv-members').innerHTML = g.map((p, i) =>
-      `<div class="mp ${p.gender === 'm' ? 'mp-m' : p.gender === 'f' ? 'mp-f' : ''}" style="animation-delay:${.12 + i * .07}s;border-color:${c}44">${p.name}</div>`
-    ).join('');
-    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === idx));
-    document.getElementById('nav-prev').disabled = idx === 0;
-    document.getElementById('nav-next').textContent = idx === groups.length - 1 ? '完了 🎉' : '次へ →';
-    screen.classList.add('active');
-    fireConfetti(c);
-  }, 250);
+function showReveal(idx){
+  if(!groups[idx])return;
+  revealIdx=idx;const screen=$('reveal-screen'),g=groups[idx],c=GROUP_ACCENT_COLORS[idx%GROUP_ACCENT_COLORS.length];
+  $('color-bar').style.background=c;$('counter-badge').textContent=(idx+1)+' / '+groups.length;
+  $('rv-title').textContent=getGroupName(idx);$('rv-count').textContent=g.length+'名';
+  $('rv-members').textContent='';g.forEach((p,i)=>{const el=document.createElement('div');el.className='mp';el.textContent=p.name;el.style.animationDelay=Math.min(.35,i*.03)+'s';$('rv-members').append(el)});
+  $('nav-prev').disabled=idx===0;$('nav-next').textContent=idx===groups.length-1?'完了':'次へ →';
+  screen.classList.add('active');if(!calm())fireConfetti(c);
 }
 
 function navReveal(dir) {
@@ -1052,7 +876,7 @@ function showFinale() {
   document.getElementById('spotlight').style.display = 'none';
   document.getElementById('finale-sub').textContent = `${persons.length}人を${groups.length}グループに分けました`;
   document.getElementById('finale-screen').classList.add('active');
-  fireBigConfetti();
+  if(!calm())fireBigConfetti();
 }
 
 function closeReveal() {
@@ -1126,109 +950,26 @@ function selectColor(el) {
   document.querySelectorAll('.color-opt').forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
   selectedColor = el.dataset.key;
+  document.querySelectorAll('.color-opt').forEach(c=>c.setAttribute('aria-pressed',String(c===el)));
 }
 
 // ═══ PDF ═══
 function hexToRgb(h) { return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
 
-function downloadPDF() {
-  if (!groups.length) { alert('グループを生成してください'); switchTab('result'); return; }
-  const status = document.getElementById('pdf-status');
-  status.style.display = 'block'; status.textContent = 'PDF生成中...';
-  setTimeout(() => {
-    try {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const title = document.getElementById('pdf-title').value || 'グループ分け名簿';
-      const sub = document.getElementById('pdf-sub').value || '';
-      const cols = parseInt(document.getElementById('pdf-cols').value) || 3;
-      const showGender = document.getElementById('pdf-gender').value === 'show';
-      const cHex = GC_COLORS[selectedColor] || '#185FA5';
-      const lHex = GC_LIGHTS[selectedColor] || '#E6F1FB';
-      const hRGB = hexToRgb(cHex); const lRGB = hexToRgb(lHex);
-      const pageW = doc.internal.pageSize.getWidth();
-      const margin = 14; let y = margin;
-
-      doc.setFillColor(...hRGB); doc.rect(0, 0, pageW, 15, 'F');
-      doc.setFontSize(12); doc.setTextColor(255, 255, 255); doc.setFont(undefined, 'bold');
-      doc.text(title, margin, 10);
-      if (sub) { doc.setFontSize(8); doc.setFont(undefined, 'normal'); doc.text(sub, pageW - margin, 10, { align: 'right' }); }
-      y = 22;
-
-      doc.setFontSize(7.5); doc.setTextColor(150, 150, 150); doc.setFont(undefined, 'normal');
-      doc.text(`生成日：${new Date().toLocaleDateString('ja-JP')}　合計 ${persons.length}人 / ${groups.length}グループ`, margin, y);
-      y += 7;
-
-      const gapX = 4;
-      const colW = (pageW - margin * 2 - gapX * (cols - 1)) / cols;
-      let col = 0, rowY = y, rowMaxH = 0;
-
-      groups.forEach((g, idx) => {
-        const x = margin + col * (colW + gapX);
-        const cardH = 8 + g.length * 5.2 + 4;
-        if (rowY + cardH > doc.internal.pageSize.getHeight() - 10) {
-          doc.addPage(); rowY = margin + 5; col = 0; rowMaxH = 0;
-        }
-        doc.setFillColor(...lRGB); doc.setDrawColor(...hRGB); doc.setLineWidth(.3);
-        doc.roundedRect(x, rowY, colW, cardH, 1.5, 1.5, 'FD');
-        doc.setFillColor(...hRGB); doc.roundedRect(x, rowY, colW, 7, 1.5, 1.5, 'F');
-        doc.rect(x, rowY + 3.5, colW, 3.5, 'F');
-        doc.setFontSize(8.5); doc.setTextColor(255, 255, 255); doc.setFont(undefined, 'bold');
-        doc.text(getGroupName(idx), x + 3, rowY + 5);
-        const mc = g.filter(p => p.gender === 'm').length;
-        const fc2 = g.filter(p => p.gender === 'f').length;
-        const countText = showGender && (mc + fc2 > 0) ? `${g.length}人 (♂${mc}♀${fc2})` : `${g.length}人`;
-        doc.text(countText, x + colW - 3, rowY + 5, { align: 'right' });
-        doc.setFont(undefined, 'normal'); doc.setFontSize(7.5); doc.setTextColor(40, 40, 40);
-        g.forEach((p, ni) => {
-          const gTag = showGender && p.gender ? (p.gender === 'm' ? '男 ' : '女 ') : '';
-          doc.text(`${ni + 1}. ${gTag}${p.name}`, x + 3, rowY + 11 + ni * 5.2);
-        });
-        rowMaxH = Math.max(rowMaxH, cardH);
-        col++;
-        if (col >= cols) { col = 0; rowY += rowMaxH + gapX; rowMaxH = 0; }
-      });
-
-      doc.save(`${title}.pdf`);
-      status.textContent = '✓ PDFを保存しました';
-    } catch(e) { status.textContent = 'エラー: ' + e.message; }
-  }, 150);
+function downloadPDF(){printGroups()}
+function printGroups(){
+  if(!groups.length){alert('グループを生成してください');return}
+  const title=$('pdf-title').value||'グループ分け名簿',sub=$('pdf-sub').value,cols=$('pdf-cols').value,showGender=$('pdf-gender').value==='show';
+  const page=$('paper-output');page.textContent='';page.style.setProperty('--paper-cols',cols);
+  const heading=document.createElement('h1');heading.textContent=title;page.append(heading);
+  const summary=document.createElement('p');summary.textContent=(sub?sub+' ／ ':'')+persons.length+'名・'+groups.length+'班';page.append(summary);
+  const grid=document.createElement('div');grid.className='paper-grid';
+  groups.forEach((g,i)=>{const card=document.createElement('section');card.className='paper-card'+(g.length>25?' long':'');const heading=document.createElement('h2');heading.textContent=getGroupName(i)+'（'+g.length+'名）';heading.style.color=GC_COLORS[selectedColor];card.append(heading);g.forEach((p,j)=>{const line=document.createElement('div');line.className='paper-name';line.textContent=(j+1)+'. '+p.name+(showGender&&p.gender?'（'+(p.gender==='m'?'男':'女')+'）':'');card.append(line)});grid.append(card)});
+  page.append(grid);$('paper-page-style').textContent='@page { size: '+($('paper-size').value==='A3'?'A3':'A4')+' '+($('paper-orientation').value==='landscape'?'landscape':'portrait')+'; margin: 12mm; }';
+  window.print();
 }
+window.addEventListener('afterprint',()=>{$('paper-output').textContent=''});
 
-function printGroups() {
-  if (!groups.length) { alert('グループを生成してください'); return; }
-  const cHex = GC_COLORS[selectedColor] || '#185FA5';
-  const lHex = GC_LIGHTS[selectedColor] || '#E6F1FB';
-  const title = document.getElementById('pdf-title').value || 'グループ分け名簿';
-  const sub = document.getElementById('pdf-sub').value || '';
-  const cols = document.getElementById('pdf-cols').value || 3;
-  const showGender = document.getElementById('pdf-gender').value === 'show';
-  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${title}</title>
-<style>body{font-family:'Hiragino Sans',sans-serif;margin:20px;color:#1a1917}
-h1{font-size:18px;margin:0}h2{font-size:12px;font-weight:normal;color:#666;margin:4px 0 16px}
-.grid{display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px}
-.gc{border:1px solid ${cHex};border-radius:8px;overflow:hidden}
-.gh{background:${cHex};color:#fff;padding:6px 10px;font-size:12px;font-weight:bold;display:flex;justify-content:space-between}
-.gb{background:${lHex};padding:6px 10px}
-.m{font-size:11px;padding:3px 0;border-bottom:1px solid ${cHex}33}
-.m:last-child{border:none}
-.foot{font-size:11px;color:#999;margin-top:12px}
-.gtag{font-size:10px;padding:1px 4px;border-radius:8px;margin-right:3px}
-.gtag.m{background:#E6F1FB;color:#185FA5}.gtag.f{background:#FBEAF0;color:#993556}
-@media print{@page{margin:12mm}}</style></head>
-<body><h1>${title}</h1>${sub ? `<h2>${sub}</h2>` : '<br>'}
-<div class="grid">${groups.map((g, i) => {
-    const mc = g.filter(p => p.gender === 'm').length;
-    const fc2 = g.filter(p => p.gender === 'f').length;
-    const cnt = showGender && (mc+fc2>0) ? `${g.length}人 (♂${mc}♀${fc2})` : `${g.length}人`;
-    return `<div class="gc"><div class="gh"><span>${getGroupName(i)}</span><span>${cnt}</span></div>
-<div class="gb">${g.map((p,j) => `<div class="m">${j+1}. ${showGender && p.gender ? `<span class="gtag ${p.gender}">${p.gender==='m'?'男':'女'}</span>` : ''}${p.name}</div>`).join('')}</div></div>`;
-  }).join('')}</div>
-<p class="foot">合計 ${persons.length}人 / ${groups.length}グループ　${new Date().toLocaleDateString('ja-JP')}</p>
-<script>window.onload=()=>window.print()<\/script></body></html>`;
-  const w = window.open('', '_blank');
-  if (w) { w.document.write(html); w.document.close(); }
-}
 
 // ═══ CSV BUILDER ═══
 function buildCSVData(layout, includeGender) {
@@ -1265,7 +1006,7 @@ function buildCSVData(layout, includeGender) {
       }
     }
   }
-  return rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
 
 function downloadCSV() {
@@ -1281,7 +1022,7 @@ function downloadCSV() {
   a.href = URL.createObjectURL(blob);
   a.download = `${title}.csv`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   const s = document.getElementById('csv-status');
   s.style.display = 'block'; s.textContent = '✓ CSVを保存しました';
 }
@@ -1305,6 +1046,7 @@ function downloadExcel() {
   const sub = document.getElementById('xl-sub').value || '';
   const cHex = GC_COLORS[selectedColor] || '#185FA5';
 
+  if(typeof XLSX==='undefined'){alert('Excelライブラリを読み込めません。CSVをご利用ください。');return}
   const wb = XLSX.utils.book_new();
 
   // Build data array
@@ -1364,7 +1106,7 @@ function downloadExcel() {
   ];
   const mc = persons.filter(p => p.gender === 'm').length;
   const fc2 = persons.filter(p => p.gender === 'f').length;
-  if (mc + fc2 > 0) {
+  if (includeGender && mc + fc2 > 0) {
     sumAoa.push(['男子', mc], ['女子', fc2]);
   }
   sumAoa.push(['']);
@@ -1372,14 +1114,14 @@ function downloadExcel() {
     const gmc = g.filter(p => p.gender === 'm').length;
     const gfc = g.filter(p => p.gender === 'f').length;
     const row = [getGroupName(i), `${g.length}名`];
-    if (mc + fc2 > 0) row.push(`♂${gmc}`, `♀${gfc}`);
+    if (includeGender && mc + fc2 > 0) row.push(`♂${gmc}`, `♀${gfc}`);
     sumAoa.push(row);
   });
   const ws2 = XLSX.utils.aoa_to_sheet(sumAoa);
   ws2['!cols'] = [{ wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 8 }];
   XLSX.utils.book_append_sheet(wb, ws2, 'サマリー');
 
-  XLSX.writeFile(wb, `${title}.xlsx`);
+  try{XLSX.writeFile(wb, `${title}.xlsx`)}catch(e){alert('Excelファイルを保存できませんでした。CSVをご利用ください。');return}
   const s = document.getElementById('xl-status');
   s.style.display = 'block'; s.textContent = '✓ Excelを保存しました';
 }
@@ -1390,15 +1132,28 @@ document.getElementById('dropzone').addEventListener('dragleave', () => document
 document.getElementById('dropzone').addEventListener('drop', e => {
   e.preventDefault(); document.getElementById('dropzone').classList.remove('drag');
   const f = e.dataTransfer.files[0];
-  if (f) { const i = document.getElementById('file-input'); const dt = new DataTransfer(); dt.items.add(f); i.files = dt.files; handleFile(i); }
+  if(f)readRosterFile(f);
 });
 
-// init
-updatePreview();
+// Visible radio choices retain the native select values and existing handlers.
+for(const select of document.querySelectorAll('select')){
+  const set=document.createElement('div');set.className='choice-set';set.setAttribute('role','group');
+  const label=select.previousElementSibling;if(label?.matches('label')){label.id=select.id+'-label';set.setAttribute('aria-labelledby',label.id)}else set.setAttribute('aria-label',select.id);
+  const radios=[];
+  for(const option of select.options){const item=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='choice-'+select.id;radio.value=option.value;radio.checked=option.selected;radio.addEventListener('change',()=>{select.value=radio.value;select.dispatchEvent(new Event('change',{bubbles:true}))});item.append(radio,document.createTextNode(option.textContent));set.append(item);radios.push(radio)}
+  select.hidden=true;select.style.display='none';select.after(set);select.addEventListener('change',()=>radios.forEach(r=>r.checked=r.value===select.value));
+}
+for(const label of document.querySelectorAll('label.lbl:not([for])')){const target=label.nextElementSibling;if(target?.id&&target.matches('input,textarea'))label.htmlFor=target.id}
+for(const id of ['param','min-size','prefix','method','order','remainder-mode','gender-balance-toggle','gender-mode','fmt']){const el=$(id);const changed=()=>{invalidate();updatePreview()};el.addEventListener('change',changed);if(el.matches('input[type=text],input[type=number]'))el.addEventListener('input',changed)}
+$('gender-balance-toggle').setAttribute('aria-label','男女バランスを均等にする');
+$('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file-input').click()}});
+for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
+document.addEventListener('keydown',e=>{if(!$('tab-reveal').classList.contains('active')||!$('reveal-screen').classList.contains('active')||e.target.matches('input,textarea,select,button'))return;if(e.key==='ArrowRight')navReveal(1);if(e.key==='ArrowLeft')navReveal(-1);if(e.key==='Escape')closeReveal()});
+refreshTabs();updatePreview();
 </script>
-</body>
 <footer style="border-top: 0.5px solid #e0e0e0; padding: 1.5rem 0 1rem; text-align: center;">
   <p style="font-size: 15px; color: #888; margin: 0 0 4px;">「あったらいいのに」を、作ってる。</p>
   <p style="font-size: 12px; color: #aaa; margin: 0;">© 2026 野村晃一 All rights reserved.</p>
 </footer>
+</body>
 </html>
