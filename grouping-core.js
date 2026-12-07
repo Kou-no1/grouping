@@ -85,4 +85,52 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&am
 function csvCell(value){let s=String(value??"");if(/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 
 function alphaNumber(i){let s="";for(let n=i+1;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s}
-if(typeof module==='object'&&module.exports)module.exports={planSizes,allocate,genderValue,rosterRows,parseDelimited,escapeHtml,csvCell,alphaNumber};
+function activeRoster(people){return people.filter(p=>!p.absent)}
+
+function activeRules(people,rules){const set=new Set(people);return rules.filter(r=>set.has(r.a)&&set.has(r.b))}
+
+function ruleViolations(groups,rules){const where=new Map(groups.flatMap((g,i)=>g.map(p=>[p,i])));return rules.filter(r=>where.has(r.a)&&where.has(r.b)&&(r.kind==="same"?where.get(r.a)!==where.get(r.b):where.get(r.a)===where.get(r.b)))}
+
+function repeatPairs(groups,previous){const before=new Map();previous.forEach((g,i)=>g.forEach(p=>before.set(p,i)));let count=0;for(const g of groups){const tally=new Map();for(const p of g){if(!before.has(p))continue;const i=before.get(p);count+=tally.get(i)||0;tally.set(i,(tally.get(i)||0)+1)}}return count}
+
+function constrainedAllocate(people,sizes,{rules=[],previous=[],avoidRepeat=false,order="seq",balance=false,mode="equal",random=Math.random,budget=16000}={}){
+ const baseline=allocate(people,sizes,{order,balance,mode,random}),active=activeRules(people,rules),prior=avoidRepeat?previous:[];
+ let best=ruleViolations(baseline,active).length?null:baseline,bestRepeat=best?repeatPairs(best,prior):Infinity;
+ if(best&&(!avoidRepeat||!bestRepeat))return {groups:best,repeat:bestRepeat};
+ const parent=new Map(people.map(p=>[p,p]));
+ function root(p){while(parent.get(p)!==p){parent.set(p,parent.get(parent.get(p)));p=parent.get(p)}return p}
+ for(const r of active)if(r.kind==="same")parent.set(root(r.a),root(r.b));
+ const byRoot=new Map();for(const p of people){const key=root(p);if(!byRoot.has(key))byRoot.set(key,{members:[],links:new Set()});byRoot.get(key).members.push(p)}
+ const units=[...byRoot.values()];
+ if(units.some(u=>u.members.length>Math.max(...sizes)))return {groups:null,reason:"同じ班にする条件が最大の班人数を超えています。"};
+ for(const r of active)if(r.kind==="apart"){const a=byRoot.get(root(r.a)),b=byRoot.get(root(r.b));if(a===b)return {groups:null,reason:"同じ班・別の班にする条件が互いに矛盾しています。"};a.links.add(b);b.links.add(a)}
+ const rank=new Map(),preferred=new Map();baseline.forEach((g,i)=>g.forEach(p=>{preferred.set(p,i);rank.set(p,rank.size)}));
+ for(const u of units){u.preferred=preferred.get(u.members[0]);u.rank=Math.min(...u.members.map(p=>rank.get(p)))}
+ units.sort((a,b)=>Number(b.links.size>0||b.members.length>1)-Number(a.links.size>0||a.members.length>1)||b.members.length-a.members.length||b.links.size-a.links.size||a.rank-b.rank);
+ const gs=sizes.map(()=>[]),placed=new Map(),prevIndex=new Map(),counts=sizes.map(()=>({m:0,f:0,u:0})),kind=p=>p.gender==="m"?"m":p.gender==="f"?"f":"u";
+ prior.forEach((g,i)=>g.forEach(p=>prevIndex.set(p,i)));
+ const totals={m:0,f:0,u:0};people.forEach(p=>totals[kind(p)]++);
+ const targets=sizes.map(s=>Object.fromEntries(Object.entries(totals).map(([k,n])=>[k,mode==="ratio"?n*s/people.length:n/sizes.length])));
+ let visits=0,scans=0,stopped=false;
+ function walk(at){
+  if(++visits>budget||scans>1500000){stopped=true;return false}
+  if(at===units.length){const candidate=gs.map(g=>g.slice().sort((a,b)=>rank.get(a)-rank.get(b))),repeats=repeatPairs(candidate,prior);if(!best||repeats<bestRepeat){best=candidate;bestRepeat=repeats}return !avoidRepeat||bestRepeat===0}
+  const u=units[at],options=[],tally={m:0,f:0,u:0};u.members.forEach(p=>tally[kind(p)]++);
+  for(let i=0;i<gs.length;i++){scans++;if(gs[i].length+u.members.length>sizes[i]||[...u.links].some(v=>placed.get(v)===i))continue;let score=(i===u.preferred?0:1)+(gs[i].length/sizes[i])*.01;
+   if(balance)for(const k of ["m","f","u"])score+=2*((counts[i][k]-targets[i][k]+tally[k])**2-(counts[i][k]-targets[i][k])**2);
+   if(avoidRepeat)for(const p of u.members){if(!prevIndex.has(p))continue;for(const q of gs[i])if(prevIndex.get(q)===prevIndex.get(p))score+=12}
+   options.push({i,score})}
+  options.sort((a,b)=>a.score-b.score||a.i-b.i);
+  const symmetry=new Set();for(const {i} of options){if(!avoidRepeat&&!gs[i].length){if(symmetry.has(sizes[i]))continue;symmetry.add(sizes[i])}gs[i].push(...u.members);placed.set(u,i);for(const k of ["m","f","u"])counts[i][k]+=tally[k];if(walk(at+1))return true;gs[i].length-=u.members.length;placed.delete(u);for(const k of ["m","f","u"])counts[i][k]-=tally[k];if(stopped)return false}
+  return false;
+ }
+ walk(0);
+ if(!best)return {groups:null,reason:stopped?"探索上限内で条件を満たす班分けが見つかりませんでした。条件または人数を見直してください。":"指定の人数と条件を同時に満たす班分けがありません。条件または人数を見直してください。",limited:stopped};
+ if(ruleViolations(best,active).length||best.some((g,i)=>g.length!==sizes[i])||new Set(best.flat()).size!==people.length)throw Error("条件付き班分けの整合性を確認できませんでした。");
+ return {groups:best,repeat:bestRepeat,limited:stopped};
+}
+
+function assignRoles(groups,labels,random=Math.random){const unique=[...new Set(labels.filter(Boolean))],assignments=new Map();for(const group of groups){const shuffled=group.slice();for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]}unique.slice(0,shuffled.length).forEach((label,i)=>assignments.set(shuffled[i],label))}return assignments}
+
+function groupRows(groups,names,{layout="wide",gender=false,roles=new Map(),includeRoles=false}={}){const gval=p=>p.gender==="m"?"男":p.gender==="f"?"女":"",extra=p=>[...(gender?[gval(p)]:[]),...(includeRoles?[roles.get(p)||""]:[])],extras=[...(gender?["性別"]:[]),...(includeRoles?["役割"]:[])];if(layout==="tall")return [["グループ","番号","名前",...extras],...groups.flatMap((g,i)=>g.map((p,j)=>[names[i],j+1,p.name,...extra(p)]))];return [names.flatMap(n=>[n,...extras]),...Array.from({length:Math.max(0,...groups.map(g=>g.length))},(_,j)=>groups.flatMap(g=>g[j]?[g[j].name,...extra(g[j])]:Array(1+extras.length).fill("")))]}
+if(typeof module==='object'&&module.exports)module.exports={planSizes,allocate,genderValue,rosterRows,parseDelimited,escapeHtml,csvCell,alphaNumber,activeRoster,activeRules,ruleViolations,repeatPairs,constrainedAllocate,assignRoles,groupRows};

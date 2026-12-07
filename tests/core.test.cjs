@@ -7,3 +7,27 @@ assert.equal(rosterRows(parseDelimited('氏名,性別\r\n"山田,太郎",男\r\n
 assert.equal(rosterRows([['先頭'],['次']],true)[0].name,'先頭');
 assert.equal(csvCell(' =1+1'),'"\' =1+1"');assert.equal(escapeHtml('<img>'),'&lt;img&gt;');assert.equal(alphaNumber(26),'AA');assert.throws(()=>planSizes(10,'bySize',0,'distribute'));assert.throws(()=>parseDelimited('"未閉鎖'));
 console.log('Passed '+checks+' allocation scenarios and edge assertions');
+
+// v2.1 extension regression
+const {activeRoster,activeRules,ruleViolations,repeatPairs,constrainedAllocate,assignRoles,groupRows}=require('../grouping-core.js');
+function runExtensionTests(assert){
+ let cases=0,success=0,rejected=0,checks=0;const ok=(v,m)=>{assert(v,m);checks++};
+ const people=Array.from({length:34},(_,i)=>({name:i===1?"児童0":"児童"+i,gender:["m","f",null][i%3]})),[a,b,c,d,e,f]=people;
+ const rules=[{kind:"same",a,b},{kind:"same",a:b,b:c},{kind:"apart",a:c,b:d},{kind:"apart",a:e,b:f}];
+ for(const n of [6,7,11,17,34])for(const param of [2,3,4,5,7,20])for(const method of ["byCount","bySize"])for(const rem of ["distribute","new-group","min-size"])for(const balance of [false,true]){
+  const p=people.slice(0,n),sizes=planSizes(n,method,param,rem).sizes,out=constrainedAllocate(p,sizes,{rules,balance,budget:1000});cases++;
+  if(out.groups){success++;ok(out.groups.every((g,i)=>g.length===sizes[i]),"sizes");ok(new Set(out.groups.flat()).size===n&&out.groups.flat().every(q=>p.includes(q)),"membership");ok(ruleViolations(out.groups,rules).length===0,"hard constraints")}else{rejected++;ok(!!out.reason,"safe rejection")}
+ }
+ ok(!constrainedAllocate(people,[17,17],{rules:[...rules,{kind:"apart",a,b:c}]}).groups,"transitive conflict");
+ const out=constrainedAllocate(people.slice(0,8),[4,4],{rules});ok(out.groups&&ruleViolations(out.groups,rules).length===0,"transitive valid");
+ ok(!constrainedAllocate(people.slice(0,6),[3,3],{rules}).groups,"capacity contradiction");
+ b.absent=true;const present=activeRoster(people);ok(!present.includes(b)&&activeRules(present,rules).length===2,"absence pauses");const no=constrainedAllocate(present,planSizes(present.length,"bySize",5,"distribute").sizes,{rules});ok(no.groups.flat().length===33&&!no.groups.flat().includes(b),"exclude");b.absent=false;
+ const prev=[[a,b],[c,d]],newer=constrainedAllocate([a,b,c,d],[2,2],{previous:prev,avoidRepeat:true});ok(newer.groups&&repeatPairs(newer.groups,prev)===0,"repeat avoidance");
+ const assigned=assignRoles([[a,b],[c]],["班長","記録","記録","発表"],()=>.5);ok(assigned.size===3&&assigned.get(a)!==assigned.get(b)&&assigned.get(c)==="班長","role uniqueness");
+ ok(groupRows([[a,b],[c]],["1班","2班"],{layout:"wide",roles:assigned,includeRoles:true}).every(r=>r.length===4),"wide roles");
+ ok(groupRows([[a,b],[c]],["1班","2班"],{layout:"tall",gender:false,roles:assigned,includeRoles:false}).every(r=>r.length===3),"no roles or gender");
+ ok(!constrainedAllocate([a,b,c,d],[2,2],{rules:[{kind:"same",a,b:c},{kind:"apart",a,b:c}]}).groups,"direct conflict");
+ ok(constrainedAllocate([a,b,c,d],[2,2],{rules:[{kind:"apart",a,b}],budget:0}).limited,"safe budget");
+ return {cases,success,rejected,checks};
+}
+console.log('Extension:',runExtensionTests(assert.ok));
