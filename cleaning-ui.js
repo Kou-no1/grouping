@@ -9,7 +9,8 @@ function cleanClearPrivate(){cleanState.teams=[];cleanState.places=[];cleanState
 function cleanRosterChanged(){
  const set=new Set(persons);
  const removed=cleanState.teams.some(t=>t.members.some(p=>!set.has(p)));
- if(removed){cleanState.teams=[];cleanState.history=[];cleanResetPlan("登録した清掃班から児童が削除されたため、清掃班と履歴を解除しました。新しい班を登録してください。")}
+ if(removed){cleanState.teams=[];cleanState.places=[];cleanState.history=[];cleanResetPlan("登録した清掃班から児童が削除されたため、清掃班と履歴を解除しました。新しい班を登録してください。");renderCleanPlaces()}
+ else if(cleanState.teams.length&&cleaningMissing().length&&cleanState.current){cleanResetPlan("新たに登録された児童が清掃班に所属していません。全員分の班を登録し直してください。")}
  renderCleaning();
 }
 function cleanDefaultPlaces(n){
