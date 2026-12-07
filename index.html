@@ -263,6 +263,15 @@ body.calm .stage-wrap *,body.calm .stage-wrap{animation:none!important;transitio
 @media(max-width:600px){.app{padding:12px 10px 30px}.header{padding:18px}.card{padding:15px}.pdf-grid{grid-template-columns:1fr}.col{min-width:min(100%,150px)}.tabs .tab{flex:1 1 28%}.toolbar .btn,.btn-group .btn{flex:1 1 auto;justify-content:center}.upload-zone{padding:18px 10px}.stage-wrap{height:480px}.top-bar{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{body{background:white;color:black}.app,footer{display:none!important}#paper-output{display:block!important;font-size:12pt}#paper-output h1{font-size:18pt;margin:0 0 2mm}#paper-output p{margin:0 0 4mm}#paper-output .paper-grid{columns:var(--paper-cols,3);column-gap:5mm}#paper-output .paper-card{break-inside:avoid;border:1px solid #777;margin:0 0 4mm;padding:2mm;overflow-wrap:anywhere}#paper-output .paper-card h2{font-size:12pt;border-bottom:1px solid #888;padding:1mm;margin:0 0 2mm}#paper-output .paper-name{padding:1mm 0;break-inside:avoid}#paper-output .paper-card.long{break-inside:auto}}
+.teacher-note{font-size:13px;color:var(--text2);margin:8px 0;overflow-wrap:anywhere}
+.name-chip.absent{background:#edf0f3;border:2px dashed #a8b3c0;color:#43566b}.name-chip.absent .name-action{text-decoration:line-through}
+.name-chip .attendance-action{min-width:58px;border:1px solid #b5c2d2;border-radius:8px;padding:3px 8px;background:white;color:#174d78;font-weight:700}
+.name-chip.absent .attendance-action{color:#82401e;background:#fff3e7;border-color:#c68e66}
+.rule-pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:6px;max-height:260px;overflow:auto;padding:6px 4px;margin-top:8px}.rule-person{justify-content:flex-start;text-align:left;overflow-wrap:anywhere;min-width:0}.rule-person[aria-pressed=true]{background:#174d78;color:white;border-color:#174d78}
+.rule-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}.rule-line button{flex:none}
+details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}details>summary span{font-weight:400;font-size:13px;color:var(--text2);margin-left:6px}
+.setting-check{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:600;cursor:pointer}.setting-check input{width:20px;height:20px;accent-color:#174d78;flex:none}.result-tools{margin-top:12px}
+@media(max-width:600px){.name-chip{width:100%;border-radius:12px}.name-chip .name-action{flex:1}.rule-pool{max-height:230px}}
 </style>
 </head>
 <body>
@@ -323,7 +332,7 @@ body.calm .stage-wrap *,body.calm .stage-wrap{animation:none!important;transitio
       <div class="stats" id="stats-bar">
         <div class="stat"><div class="v" id="cnt-display">0</div><div class="l">名</div></div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="btn-group" style="margin-bottom:10px"><button class="btn" onclick="allPresent()">全員を出席に戻す</button><span style="color:var(--text2);font-size:13px">出席／欠席ボタンで切替。欠席者は名簿に残り、班分けから除外されます。</span></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <span style="font-size:13px;font-weight:500">読み込み済みの名前</span>
         <button class="btn danger-sm" onclick="clearNames()">🗑 全削除</button>
       </div>
@@ -428,6 +437,17 @@ body.calm .stage-wrap *,body.calm .stage-wrap{animation:none!important;transitio
       <div class="hint-box" id="preview-hint" style="margin-top:16px">設定を入力するとプレビューが表示されます</div>
       <div class="warn-box" id="warn-box">⚠ </div>
     </div>
+    <div class="card"><div class="card-title">条件付き班分け（先生専用・任意）</div>
+      <p class="teacher-note">氏名と条件はこの画面だけで扱います。児童への画面共有は発表タブに切り替えてから行ってください。条件の理由は記録しません。</p>
+      <details id="rules-details"><summary>同じ班・別の班にする条件を設定 <span id="rule-count">0件</span></summary>
+      <div class="choice-set" style="margin:12px 0"><label><input type="radio" name="pair-kind" id="pair-kind-same" checked>同じ班にする</label><label><input type="radio" name="pair-kind" id="pair-kind-apart">別の班にする</label></div>
+      <label class="lbl" for="rule-search">児童名・名簿番号で絞り込み</label><input type="text" id="rule-search" placeholder="検索" oninput="renderRules()" autocomplete="off">
+      <div class="rule-pool" id="rule-pool" aria-label="条件にする2人を選択"></div><p id="pair-picked" role="status" class="teacher-note"></p>
+      <div class="btn-group"><button class="btn primary" id="add-rule" onclick="addRule()" disabled>条件を追加</button><button class="btn" onclick="clearRules()">条件を全消去</button></div>
+      <p id="rule-status" class="teacher-note" role="status"></p><div id="rule-list"></div></details>
+      <div class="sep"></div><label class="setting-check"><input type="checkbox" id="avoid-repeat" disabled> 前回と同じ班のペアをなるべく減らす</label><p class="teacher-note" id="history-state">前回の班分けは未記録</p><button class="btn" id="forget-history" onclick="forgetHistory()" disabled>前回の記録を消去</button>
+      <p class="teacher-note">前回の記録は結果画面で明示的に保存した場合のみ使用。条件・人数枠が優先で、重複の最小化は保証しません。</p>
+      <p id="generation-status" class="teacher-note" role="status" aria-live="polite"></p></div>
     <div class="btn-group">
       <button class="btn" onclick="switchTab('input')">← 戻る</button>
       <button class="btn primary" onclick="generateAndGoResult()">グループを生成 →</button>
@@ -445,6 +465,12 @@ body.calm .stage-wrap *,body.calm .stage-wrap{animation:none!important;transitio
       <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="teacher-gender" onchange="renderGroups()"> 先生用：性別を表示</label><span id="result-info" style="font-size:12px;color:var(--text2)"></span>
     </div>
     <div id="result-edit-help" role="status">入れ替えたい2人の名前を順に選択すると、別の班へ移動できます。</div><div class="btn-group"><button class="btn" id="undo-swap" onclick="undoSwap()" disabled>↶ 入れ替えを戻す</button><button class="btn" onclick="cancelSwap()">選択解除</button></div>
+    <p class="teacher-note" id="constraint-result" role="status"></p>
+    <div class="card result-tools"><div class="card-title">班活動の準備</div><details><summary>班長・係をランダムに割り当て</summary>
+      <p class="teacher-note">1人につき最大1役。選択した役割を各班に割り当てます。人数より役割が多い場合は班長→副班長→記録→発表→配布の順に優先します。</p>
+      <div class="choice-set"><label><input type="checkbox" data-role-choice value="班長" checked onchange="setRoleChoices()">班長</label><label><input type="checkbox" data-role-choice value="副班長" onchange="setRoleChoices()">副班長</label><label><input type="checkbox" data-role-choice value="記録" onchange="setRoleChoices()">記録</label><label><input type="checkbox" data-role-choice value="発表" onchange="setRoleChoices()">発表</label><label><input type="checkbox" data-role-choice value="配布" onchange="setRoleChoices()">配布</label></div>
+      <div class="btn-group" style="margin-top:10px"><button class="btn primary" id="assign-roles" onclick="assignGroupRoles()" disabled>役割を割り当て／再抽選</button><button class="btn" id="clear-roles" onclick="clearGroupRoles()" disabled>役割を解除</button></div><p class="teacher-note" id="role-status" role="status"></p></details>
+      <div class="sep"></div><button class="btn" id="remember-history" onclick="rememberGroups()" disabled>この班分けを前回の記録にする</button><p id="history-message" class="teacher-note" role="status"></p></div>
     <div class="groups-grid" id="groups-grid">
       <div class="empty"><span class="empty-icon">🗂</span>グループを生成してください</div>
     </div>
@@ -490,7 +516,7 @@ body.calm .stage-wrap *,body.calm .stage-wrap{animation:none!important;transitio
 
   <!-- ⑤ 出力 -->
   <div id="tab-export" class="section">
-    <div class="export-tabs">
+    <div class="card"><label class="setting-check"><input type="checkbox" id="role-export" onchange="invalidateOutputs()"> 班長・係も出力する</label><p class="teacher-note">欠席者・条件・前回の記録は出力しません。</p></div><div class="export-tabs">
       <button class="export-tab active" onclick="switchExport('pdf')">📄 PDF</button>
       <button class="export-tab" onclick="switchExport('excel')">📊 Excel (.xlsx)</button>
       <button class="export-tab" onclick="switchExport('csv')">📋 スプレッドシート (.csv)</button>
@@ -518,7 +544,7 @@ body.calm .stage-wrap *,body.calm .stage-wrap{animation:none!important;transitio
             </select>
           </div>
           <div>
-            <label class="lbl">カラーテーマ</label>
+            <label class="lbl" for="paper-ink">印刷色</label><select id="paper-ink"><option value="color">カラー</option><option value="mono">白黒</option></select><label class="lbl">カラーテーマ</label>
             <div class="color-pick" id="color-pick">
               <div class="color-opt selected" style="background:#185FA5" data-key="blue" onclick="selectColor(this)" title="ブルー"></div>
               <div class="color-opt" style="background:#0F6E56" data-key="teal" onclick="selectColor(this)" title="グリーン"></div>
@@ -643,20 +669,40 @@ let confettiAnim = null;
 let confettiParticles = [];
 let selectedColor = 'blue';
 let pickedMember=null, lastSwap=null, fileEpoch=0;
+let pairRules=[],pairPicks=[],previousGroups=[],roleAssignments=new Map(),lastRoleAssignments=null;let nextId=1;const eligible=()=>activeRoster(persons);
 const $=id=>document.getElementById(id);
+function rosterLabel(p){return (persons.indexOf(p)+1)+'　'+p.name}
+function clearDerived(){roleAssignments=new Map();lastRoleAssignments=null;$('role-status').textContent='';}
+function clearPrivateState(){pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
+function invalidateOutputs(){$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'}}
+function renderHistory(){const prior=previousGroups.flat().length;$('history-state').textContent=prior?'前回の記録：'+prior+'名・'+previousGroups.length+'班（この画面のメモリのみ）':'前回の班分けは未記録';$('forget-history').disabled=!prior;$('avoid-repeat').disabled=!prior;if(!prior)$('avoid-repeat').checked=false;}
+function rememberGroups(){if(!groups.length)return;previousGroups=groups.map(g=>g.slice());renderHistory();$('history-message').textContent='現在の班分けを前回の記録として保持しました。次の生成から利用できます。';}
+function forgetHistory(){previousGroups=[];renderHistory();$('history-message').textContent='前回の記録を消去しました。';renderGroups()}
+function toggleAbsence(i){persons[i].absent=!persons[i].absent;renderNames();$('attendance-'+i)?.focus()}
+function allPresent(){if(!persons.some(p=>p.absent))return;persons.forEach(p=>p.absent=false);renderNames()}
+function selectedPairKind(){return $('pair-kind-same').checked?'same':'apart'}
+function renderRules(){const pool=$('rule-pool'),list=$('rule-list'),query=$('rule-search').value.trim().toLocaleLowerCase();pairPicks=pairPicks.filter(p=>persons.includes(p));pool.textContent='';list.textContent='';persons.filter(p=>!query||rosterLabel(p).toLocaleLowerCase().includes(query)).forEach(p=>{const btn=document.createElement('button');btn.type='button';btn.className='btn rule-person';btn.id='rule-person-'+p.id;btn.textContent=rosterLabel(p)+(p.absent?'（欠席）':'');btn.setAttribute('aria-pressed',String(pairPicks.includes(p)));btn.onclick=()=>{if(pairPicks.includes(p))pairPicks=pairPicks.filter(x=>x!==p);else if(pairPicks.length<2)pairPicks.push(p);else pairPicks=[pairPicks[1],p];renderRules();$('rule-person-'+p.id)?.focus()};pool.append(btn)});$('pair-picked').textContent=pairPicks.length?pairPicks.map(rosterLabel).join(' ＋ '):'名簿から2人選んでください';$('add-rule').disabled=pairPicks.length!==2;const active=activeRules(eligible(),pairRules).length;$('rule-count').textContent=pairRules.length+'件（有効 '+active+'件／欠席で一時停止 '+(pairRules.length-active)+'件）';pairRules.forEach((r,i)=>{const line=document.createElement('div');line.className='rule-line';const text=document.createElement('span');text.textContent=rosterLabel(r.a)+' ／ '+rosterLabel(r.b)+'：'+(r.kind==='same'?'同じ班':'別の班')+(r.a.absent||r.b.absent?'（欠席で一時停止）':'');const btn=document.createElement('button');btn.type='button';btn.className='btn sm';btn.textContent='削除';btn.setAttribute('aria-label',text.textContent+' を削除');btn.onclick=()=>{pairRules.splice(i,1);invalidate();renderRules();updatePreview()};line.append(text,btn);list.append(line)});renderHistory()}
+function addRule(){if(pairPicks.length!==2)return;const [a,b]=pairPicks,kind=selectedPairKind();if(pairRules.some(r=>(r.a===a&&r.b===b||r.a===b&&r.b===a)&&r.kind===kind)){$('rule-status').textContent='同じ条件が登録されています。';return}if(pairRules.length>=200){$('rule-status').textContent='条件は200件までです。';return}pairRules.push({a,b,kind});pairPicks=[];invalidate();renderRules();updatePreview();$('rule-status').textContent='条件を追加しました。人数や他の条件との矛盾は生成時に検査します。'}
+function clearRules(){if(pairRules.length&&!confirm('すべての班分け条件を消去しますか？'))return;pairRules=[];pairPicks=[];invalidate();renderRules();updatePreview();$('rule-status').textContent='条件を消去しました。'}
+function roleLabel(p){return roleAssignments.get(p)||''}
+function chosenRoles(){return [...document.querySelectorAll('[data-role-choice]:checked')].map(x=>x.value)}
+function assignGroupRoles(){if(!groups.length)return;const chosen=chosenRoles();if(!chosen.length){$('role-status').textContent='役割を1つ以上選択してください。';return}roleAssignments=assignRoles(groups,chosen);lastSwap=null;lastRoleAssignments=null;invalidateOutputs();renderGroups();$('role-status').textContent='役割を割り当てました。人数が少ない班では、表示順に割り当て、余った役割は空欄です。'}
+function clearGroupRoles(){clearDerived();lastSwap=null;invalidateOutputs();renderGroups();$('role-status').textContent='役割を解除しました。'}
+function roleSuffix(p){return roleLabel(p)?'（'+roleLabel(p)+'）':''}
+function setRoleChoices(){clearDerived();lastSwap=null;invalidateOutputs();renderGroups()}
 function notice(message){const el=$('roster-notice');el.hidden=!message;el.textContent=message||''}
 function resetStage(){ $('reveal-screen').classList.remove('active');$('finale-screen').classList.remove('active');$('spotlight').style.display='none';$('stage-idle').style.display='block';$('rv-members').textContent='';$('rv-title').textContent='—';$('rv-count').textContent='';$('finale-sub').textContent='';stopConfetti();}
-function invalidate(){groups=[];pickedMember=null;lastSwap=null;resetStage();$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'};renderGroups();refreshTabs()}
+function invalidate(){groups=[];pickedMember=null;lastSwap=null;clearDerived();$('generation-status').textContent='';resetStage();$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'};renderGroups();refreshTabs()}
 function refreshTabs(){document.querySelectorAll('.tabs .tab').forEach((b,i)=>{b.disabled=i>=2&&!groups.length;b.setAttribute('aria-current',b.classList.contains('active')?'step':'false')})}
-function appendRoster(list){if(!list.length){notice('名前が見つかりませんでした。名簿の列や見出しを確認してください。');return false}if(persons.length+list.length>500){notice('一度に扱える名簿は500人までです。現在の名簿は変更していません。');return false}persons.push(...list);renderNames();return true}
-function getPlan(){return planSizes(persons.length,$('method').value,Number($('param').value),$('remainder-mode').value,Number($('min-size').value))}
+function appendRoster(list){if(!list.length){notice('名前が見つかりませんでした。名簿の列や見出しを確認してください。');return false}if(persons.length+list.length>500){notice('一度に扱える名簿は500人までです。現在の名簿は変更していません。');return false}persons.push(...list.map(p=>({...p,id:nextId++,absent:false})));renderNames();return true}
+function getPlan(){return planSizes(eligible().length,$('method').value,Number($('param').value),$('remainder-mode').value,Number($('min-size').value))}
 function setCalm(){document.body.classList.toggle('calm',$('calm-mode').checked);if($('calm-mode').checked)stopConfetti()}
 function calm(){return $('calm-mode').checked||matchMedia('(prefers-reduced-motion: reduce)').matches}
 async function toggleStageFull(){try{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen();else alert('この端末では全画面に対応していません。')}catch{alert('全画面に切り替えられませんでした。')}}
 function cancelSwap(){pickedMember=null;renderGroups()}
-function swapMembers(a,b){const x=groups[a[0]],y=groups[b[0]];[x[a[1]],y[b[1]]]=[y[b[1]],x[a[1]]];$('csv-preview').textContent='';$('csv-preview').style.display='none';$('paper-output').textContent=''}
-function pickMember(gi,pi){const next=[gi,pi];if(!pickedMember){pickedMember=next;renderGroups();return}if(pickedMember[0]===gi){pickedMember=pickedMember[1]===pi?null:next;renderGroups();return}lastSwap=[pickedMember,next];swapMembers(...lastSwap);pickedMember=null;renderGroups()}
-function undoSwap(){if(lastSwap){swapMembers(...lastSwap);lastSwap=null;pickedMember=null;renderGroups()}}
+function swapMembers(a,b){const x=groups[a[0]],y=groups[b[0]];[x[a[1]],y[b[1]]]=[y[b[1]],x[a[1]]];invalidateOutputs()}
+function pickMember(gi,pi){const next=[gi,pi];if(!pickedMember){pickedMember=next;renderGroups();return}if(pickedMember[0]===gi){pickedMember=pickedMember[1]===pi?null:next;renderGroups();return}const pair=[pickedMember,next];swapMembers(...pair);if(ruleViolations(groups,pairRules).length){swapMembers(...pair);pickedMember=null;renderGroups();$('result-edit-help').textContent='指定した班分け条件に反するため交換できません。';return}lastSwap=pair;lastRoleAssignments=new Map(roleAssignments);roleAssignments=new Map();pickedMember=null;renderGroups();if(lastRoleAssignments.size)$('role-status').textContent='メンバー変更に伴い役割を解除しました。必要に応じて再割り当てしてください。'}
+function undoSwap(){if(lastSwap){swapMembers(...lastSwap);roleAssignments=lastRoleAssignments||new Map();lastRoleAssignments=null;lastSwap=null;pickedMember=null;renderGroups();$('role-status').textContent='直前の入れ替えを戻しました。'}}
 
 
 // ═══ TABS ═══
@@ -668,7 +714,7 @@ function switchTab(name) {
     document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
   });
-  if (name === 'settings') { updateGenderSection(); updatePreview(); } refreshTabs();
+  if (name === 'settings') { updateGenderSection(); renderRules(); updatePreview(); } refreshTabs();
 }
 
 function switchExport(name) {
@@ -691,7 +737,7 @@ function setMode(m) {
 // ═══ SAMPLE ═══
 function loadSample() {
   if(persons.length&&!confirm('現在の名簿をサンプルで置き換えますか？'))return;
-  fileEpoch++; persons = SAMPLE_NAMES.map((n, i) => ({ name: n, gender: SAMPLE_GENDERS[i] }));
+  fileEpoch++; clearPrivateState();nextId=1;persons = SAMPLE_NAMES.map((n, i) => ({ name: n, gender: SAMPLE_GENDERS[i],id:nextId++,absent:false }));
   renderNames();
 }
 
@@ -721,12 +767,12 @@ function parseExcelRoster(buffer){
 function parseTextRoster(value){appendRoster(rosterRows(parseDelimited(value)))}
 function parsePaste(){const el=$('paste-input');try{if(appendRoster(rosterRows(parseDelimited(el.value))))el.value=''}catch(e){notice(e.message)}}
 function addManual(){const inp=$('manual-name'),v=inp.value.trim();if(v&&appendRoster([{name:v,gender:null}]))inp.value='';inp.focus()}
-function clearNames(){if(persons.length&&!confirm('名簿・班分け結果をすべて消去しますか？'))return;fileEpoch++;persons=[];$('paste-input').value='';$('manual-name').value='';$('file-input').value='';$('teacher-gender').checked=false;for(const [id,value] of [['prefix','グループ'],['pdf-title','グループ分け名簿'],['xl-title','グループ分け名簿'],['csv-title','グループ分け名簿'],['pdf-sub',''],['xl-sub','']])$(id).value=value;for(const id of ['pdf-gender','xl-gender','csv-gender']){$(id).value='hide';$(id).dispatchEvent(new Event('change'))}renderNames();switchTab('input')}
-function removePerson(i){persons.splice(i,1);renderNames()}
+function clearNames(){if(persons.length&&!confirm('名簿・班分け結果をすべて消去しますか？'))return;fileEpoch++;persons=[];clearPrivateState();nextId=1;$('paste-input').value='';$('manual-name').value='';$('file-input').value='';$('teacher-gender').checked=false;for(const [id,value] of [['prefix','グループ'],['pdf-title','グループ分け名簿'],['xl-title','グループ分け名簿'],['csv-title','グループ分け名簿'],['pdf-sub',''],['xl-sub','']])$(id).value=value;for(const id of ['pdf-gender','xl-gender','csv-gender']){$(id).value='hide';$(id).dispatchEvent(new Event('change'))}renderNames();switchTab('input')}
+function removePerson(i){const removed=persons[i];persons.splice(i,1);pairRules=pairRules.filter(r=>r.a!==removed&&r.b!==removed);pairPicks=pairPicks.filter(p=>p!==removed);previousGroups=previousGroups.map(g=>g.filter(p=>p!==removed)).filter(g=>g.length);renderNames()}
 function cycleGender(i){const cur=persons[i].gender;persons[i].gender=cur===null?'m':cur==='m'?'f':null;renderNames();$('name-action-'+i)?.focus()}
 
 function renderNames() {
-  invalidate();
+  invalidate();renderRules();renderHistory();
   const panel = $('names-panel');
   const duplicates=persons.length-new Set(persons.map(p=>p.name)).size;
   notice(duplicates?('同じ名前の人が'+duplicates+'件あります。同姓同名は削除せずに全員を登録しています。不要な重複は個別に削除してください。'):'');
@@ -737,7 +783,7 @@ function renderNames() {
   const uc = persons.length - mc - fc;
   const statsBar = document.getElementById('stats-bar');
   statsBar.innerHTML = `
-    <div class="stat"><div class="v">${persons.length}</div><div class="l">名</div></div>
+    <div class="stat"><div class="v">${eligible().length}</div><div class="l">出席</div></div><div class="stat"><div class="v">${persons.length-eligible().length}</div><div class="l">欠席／全${persons.length}名</div></div>
     ${mc > 0 ? `<div class="stat male-stat"><div class="v">${mc}</div><div class="l">男</div></div>` : ''}
     ${fc > 0 ? `<div class="stat female-stat"><div class="v">${fc}</div><div class="l">女</div></div>` : ''}
     ${uc > 0 && (mc + fc > 0) ? `<div class="stat"><div class="v">${uc}</div><div class="l">未設定</div></div>` : ''}
@@ -750,10 +796,10 @@ function renderNames() {
     const tag = p.gender === 'm' ? '男' : p.gender === 'f' ? '女' : '－';
     const tagOpacity = p.gender ? '.75' : '.35';
 
-    const chip=document.createElement('span');chip.className='name-chip '+cls;
-    const label=document.createElement('button');label.type='button';label.className='name-action';label.id='name-action-'+i;label.textContent=p.name+' ('+tag+')';label.setAttribute('aria-label',p.name+' 性別 '+(p.gender?tag:'未設定')+'。切り替え');label.addEventListener('click',()=>cycleGender(i));
+    const chip=document.createElement('span');chip.className='name-chip '+cls+(p.absent?' absent':'');
+    const label=document.createElement('button');label.type='button';label.className='name-action';label.id='name-action-'+i;label.textContent=rosterLabel(p)+' ('+tag+')';label.setAttribute('aria-label',p.name+' 性別 '+(p.gender?tag:'未設定')+'。切り替え');label.addEventListener('click',()=>cycleGender(i));
     const delBtn=document.createElement('button');delBtn.type='button';delBtn.className='delete-action';delBtn.textContent='×';delBtn.setAttribute('aria-label',p.name+' を削除');delBtn.addEventListener('click',()=>{removePerson(i);$('name-action-'+Math.min(i,persons.length-1))?.focus()});
-    chip.append(label,delBtn);
+    const attendance=document.createElement('button');attendance.type='button';attendance.className='attendance-action';attendance.id='attendance-'+i;attendance.textContent=p.absent?'欠席':'出席';attendance.setAttribute('aria-label',rosterLabel(p)+' '+attendance.textContent+'。出欠を切り替え');attendance.setAttribute('aria-pressed',String(p.absent));attendance.onclick=()=>toggleAbsence(i);chip.append(label,attendance,delBtn);
 
     wrap.appendChild(chip);
   });
@@ -766,7 +812,7 @@ function renderNames() {
       ${uc > 0 ? `<span><span class="legend-dot" style="background:#ccc"></span>未設定：${uc}人</span>` : ''}`;
   } else { gRow.style.display = 'none'; }
 
-  updateGenderSection();
+  updateGenderSection();updatePreview();
 }
 
 // ═══ SETTINGS HELPERS ═══
@@ -793,13 +839,13 @@ function updatePreview(){
   $('param-label').textContent=$('method').value==='bySize'?'1グループの目安人数':'グループ数';
   $('min-size-col').style.display=$('remainder-mode').value==='min-size'?'block':'none';
   warn.style.display='none';$('gender-preview').textContent='';
-  if(!persons.length){hint.textContent='最初に名簿を登録してください。';return}
+  if(!eligible().length){hint.textContent=persons.length?'全員が欠席です。出席者を登録してください。':'最初に名簿を登録してください。';return}
   try{
     const {sizes,warnings}=getPlan(),count=new Map();
     sizes.forEach(n=>count.set(n,(count.get(n)||0)+1));
-    hint.textContent=persons.length+'人 → '+sizes.length+'班（'+[...count].map(([size,num])=>size+'人 × '+num+'班').join('、')+'）';
+    hint.textContent=eligible().length+'人（欠席 '+(persons.length-eligible().length)+'人） → '+sizes.length+'班（'+[...count].map(([size,num])=>size+'人 × '+num+'班').join('、')+'）';
     if(warnings.length){warn.textContent='⚠ '+warnings.join(' ');warn.style.display='block'}
-    if($('gender-balance-toggle').checked){const m=persons.filter(p=>p.gender==='m').length,f=persons.filter(p=>p.gender==='f').length; $('gender-preview').textContent='設定済み：男子 '+m+'人・女子 '+f+'人／未設定 '+(persons.length-m-f)+'人。人数枠を守り、可能な範囲で配分します。'}
+    if($('gender-balance-toggle').checked){const m=eligible().filter(p=>p.gender==='m').length,f=eligible().filter(p=>p.gender==='f').length; $('gender-preview').textContent='設定済み：男子 '+m+'人・女子 '+f+'人／未設定 '+(eligible().length-m-f)+'人。人数枠を守り、可能な範囲で配分します。'}
   }catch(e){hint.textContent='設定を見直してください。';warn.textContent=e.message;warn.style.display='block'}
 }
 
@@ -814,19 +860,26 @@ function getGroupName(i) {
 
 // ═══ GENERATE ═══
 function doGenerate(){
-  try{const {sizes}=getPlan();groups=allocate(persons,sizes,{order:$('order').value,balance:$('gender-balance-toggle').checked,mode:$('gender-mode').value});lastSwap=null;pickedMember=null;resetStage();$('csv-preview').textContent='';$('csv-preview').style.display='none';$('paper-output').textContent='';renderGroups();refreshTabs();return true}
-  catch(e){alert(e.message);return false}
+  try{const p=eligible();if(!p.length)throw Error('出席者を登録してください。');const {sizes}=getPlan();
+    const result=constrainedAllocate(p,sizes,{rules:pairRules,previous:previousGroups,avoidRepeat:$('avoid-repeat').checked,order:$('order').value,balance:$('gender-balance-toggle').checked,mode:$('gender-mode').value});
+    if(!result.groups){$('generation-status').textContent=result.reason;alert(result.reason);return false}
+    groups=result.groups;lastSwap=null;pickedMember=null;clearDerived();resetStage();invalidateOutputs();renderGroups();refreshTabs();
+    const count=activeRules(p,pairRules).length;
+    $('generation-status').textContent='有効な条件 '+count+'件を満たしています。'+($('avoid-repeat').checked?' 前回と同じ組み合わせ：'+result.repeat+'組（可能な範囲で低減。最小保証なし）':'');
+    return true;
+  }catch(e){$('generation-status').textContent=e.message;alert(e.message);return false}
 }
-function generateAndGoResult(){if(!persons.length){alert('名前を入力してください');switchTab('input');return}if(doGenerate())switchTab('result')}
-function generateAndGoReveal(){if(!persons.length){alert('名前を入力してください');switchTab('input');return}if(doGenerate()){switchTab('reveal');startReveal()}}
-function regenerate(){return persons.length?doGenerate():false}
+function generateAndGoResult(){if(!eligible().length){alert('出席者を登録してください');switchTab('input');return}if(doGenerate())switchTab('result')}
+function generateAndGoReveal(){if(!eligible().length){alert('出席者を登録してください');switchTab('input');return}if(doGenerate()){switchTab('reveal');startReveal()}}
+function regenerate(){return eligible().length?doGenerate():false}
 
 // ═══ RENDER GROUPS ═══
 function renderGroups(){
   const grid=$('groups-grid'),useGender=$('teacher-gender').checked;
-  $('result-info').textContent=groups.length?persons.length+'人 → '+groups.length+'班':'';
+  $('result-info').textContent=groups.length?eligible().length+'人 → '+groups.length+'班':'';
   $('reveal-hint').textContent=groups.length?groups.length+'班を発表できます':'';
-  $('undo-swap').disabled=!lastSwap;
+  $('undo-swap').disabled=!lastSwap;$('remember-history').disabled=!groups.length;$('assign-roles').disabled=!groups.length;$('clear-roles').disabled=!roleAssignments.size;
+  $('constraint-result').textContent=groups.length?'指定条件：'+activeRules(eligible(),pairRules).length+'件を満たしています。'+($('avoid-repeat').checked?' 前回と同じペア '+repeatPairs(groups,previousGroups)+'組。':''):'';
   $('result-edit-help').textContent=pickedMember?'選択中：'+groups[pickedMember[0]][pickedMember[1]].name+'。別の班の名前を選んでください。':'入れ替えたい2人の名前を順に選択すると、別の班へ移動できます。';
   grid.textContent='';
   if(!groups.length){grid.textContent='名簿・設定が変更されたら、グループを生成してください。';return}
@@ -836,7 +889,7 @@ function renderGroups(){
     const name=document.createElement('span');name.textContent=getGroupName(i);
     const count=document.createElement('span');count.textContent=g.length+'名'+(useGender?'（男'+g.filter(p=>p.gender==='m').length+'・女'+g.filter(p=>p.gender==='f').length+'）':'');gh.append(name,count);
     const gb=document.createElement('div');gb.className='gb';
-    g.forEach((p,j)=>{const line=document.createElement('div');line.className='mbr';const btn=document.createElement('button');btn.type='button';btn.id='member-'+i+'-'+j;btn.textContent=(j+1)+'. '+p.name+(useGender&&p.gender?'（'+(p.gender==='m'?'男':'女')+'）':'');btn.setAttribute('aria-pressed',String(pickedMember?.[0]===i&&pickedMember?.[1]===j));btn.addEventListener('click',()=>{pickMember(i,j);$('member-'+i+'-'+j)?.focus()});line.append(btn);gb.append(line)});
+    g.forEach((p,j)=>{const line=document.createElement('div');line.className='mbr';const btn=document.createElement('button');btn.type='button';btn.id='member-'+i+'-'+j;btn.textContent=(j+1)+'. '+p.name+roleSuffix(p)+(useGender&&p.gender?'（'+(p.gender==='m'?'男':'女')+'）':'');btn.setAttribute('aria-pressed',String(pickedMember?.[0]===i&&pickedMember?.[1]===j));btn.addEventListener('click',()=>{pickMember(i,j);$('member-'+i+'-'+j)?.focus()});line.append(btn);gb.append(line)});
     gc.append(gh,gb);grid.append(gc);
   });
 }
@@ -860,7 +913,7 @@ function showReveal(idx){
   revealIdx=idx;const screen=$('reveal-screen'),g=groups[idx],c=GROUP_ACCENT_COLORS[idx%GROUP_ACCENT_COLORS.length];
   $('color-bar').style.background=c;$('counter-badge').textContent=(idx+1)+' / '+groups.length;
   $('rv-title').textContent=getGroupName(idx);$('rv-count').textContent=g.length+'名';
-  $('rv-members').textContent='';g.forEach((p,i)=>{const el=document.createElement('div');el.className='mp';el.textContent=p.name;el.style.animationDelay=Math.min(.35,i*.03)+'s';$('rv-members').append(el)});
+  $('rv-members').textContent='';g.forEach((p,i)=>{const el=document.createElement('div');el.className='mp';el.textContent=p.name+roleSuffix(p);el.style.animationDelay=Math.min(.35,i*.03)+'s';$('rv-members').append(el)});
   $('nav-prev').disabled=idx===0;$('nav-next').textContent=idx===groups.length-1?'完了':'次へ →';
   screen.classList.add('active');if(!calm())fireConfetti(c);
 }
@@ -875,7 +928,7 @@ function navReveal(dir) {
 function showFinale() {
   document.getElementById('reveal-screen').classList.remove('active');
   document.getElementById('spotlight').style.display = 'none';
-  document.getElementById('finale-sub').textContent = `${persons.length}人を${groups.length}グループに分けました`;
+  document.getElementById('finale-sub').textContent = `${eligible().length}人を${groups.length}グループに分けました`;
   document.getElementById('finale-screen').classList.add('active');
   if(!calm())fireBigConfetti();
 }
@@ -963,9 +1016,9 @@ function printGroups(){
   const title=$('pdf-title').value||'グループ分け名簿',sub=$('pdf-sub').value,cols=$('pdf-cols').value,showGender=$('pdf-gender').value==='show';
   const page=$('paper-output');page.textContent='';page.style.setProperty('--paper-cols',cols);
   const heading=document.createElement('h1');heading.textContent=title;page.append(heading);
-  const summary=document.createElement('p');summary.textContent=(sub?sub+' ／ ':'')+persons.length+'名・'+groups.length+'班';page.append(summary);
+  const summary=document.createElement('p');summary.textContent=(sub?sub+' ／ ':'')+eligible().length+'名・'+groups.length+'班';page.append(summary);
   const grid=document.createElement('div');grid.className='paper-grid';
-  groups.forEach((g,i)=>{const card=document.createElement('section');card.className='paper-card'+(g.length>25?' long':'');const heading=document.createElement('h2');heading.textContent=getGroupName(i)+'（'+g.length+'名）';heading.style.color=GC_COLORS[selectedColor];card.append(heading);g.forEach((p,j)=>{const line=document.createElement('div');line.className='paper-name';line.textContent=(j+1)+'. '+p.name+(showGender&&p.gender?'（'+(p.gender==='m'?'男':'女')+'）':'');card.append(line)});grid.append(card)});
+  groups.forEach((g,i)=>{const card=document.createElement('section');card.className='paper-card'+(g.length>25?' long':'');const heading=document.createElement('h2');heading.textContent=getGroupName(i)+'（'+g.length+'名）';heading.style.color=$('paper-ink').value==='mono'?'#000':GC_COLORS[selectedColor];card.append(heading);g.forEach((p,j)=>{const line=document.createElement('div');line.className='paper-name';line.textContent=(j+1)+'. '+p.name+($('role-export').checked?roleSuffix(p):'')+(showGender&&p.gender?'（'+(p.gender==='m'?'男':'女')+'）':'');card.append(line)});grid.append(card)});
   page.append(grid);$('paper-page-style').textContent='@page { size: '+($('paper-size').value==='A3'?'A3':'A4')+' '+($('paper-orientation').value==='landscape'?'landscape':'portrait')+'; margin: 12mm; }';
   window.print();
 }
@@ -973,41 +1026,9 @@ window.addEventListener('afterprint',()=>{$('paper-output').textContent=''});
 
 
 // ═══ CSV BUILDER ═══
-function buildCSVData(layout, includeGender) {
-  if (!groups.length) return '';
-  const BOM = '\uFEFF';
-  let rows = [];
-  if (layout === 'tall') {
-    const header = includeGender ? ['グループ','番号','名前','性別'] : ['グループ','番号','名前'];
-    rows.push(header);
-    groups.forEach((g, gi) => {
-      g.forEach((p, pi) => {
-        const row = [getGroupName(gi), pi + 1, p.name];
-        if (includeGender) row.push(p.gender === 'm' ? '男' : p.gender === 'f' ? '女' : '');
-        rows.push(row);
-      });
-    });
-  } else {
-    // wide: columns per group
-    const maxLen = Math.max(...groups.map(g => g.length));
-    if (includeGender) {
-      const header = groups.flatMap((_, i) => [getGroupName(i), '性別', '']);
-      rows.push(header);
-      for (let r = 0; r < maxLen; r++) {
-        const row = groups.flatMap(g => {
-          if (r < g.length) return [g[r].name, g[r].gender === 'm' ? '男' : g[r].gender === 'f' ? '女' : '', ''];
-          return ['', '', ''];
-        });
-        rows.push(row);
-      }
-    } else {
-      rows.push(groups.map((_, i) => getGroupName(i)));
-      for (let r = 0; r < maxLen; r++) {
-        rows.push(groups.map(g => r < g.length ? g[r].name : ''));
-      }
-    }
-  }
-  return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+function buildCSVData(layout,includeGender){
+  if(!groups.length)return '';
+  return groupRows(groups,groups.map((_,i)=>getGroupName(i)),{layout,gender:includeGender,roles:roleAssignments,includeRoles:$('role-export').checked}).map(row=>row.map(csvCell).join(',')).join('\r\n');
 }
 
 function downloadCSV() {
@@ -1050,33 +1071,8 @@ function downloadExcel() {
   if(typeof XLSX==='undefined'){alert('Excelライブラリを読み込めません。CSVをご利用ください。');return}
   const wb = XLSX.utils.book_new();
 
-  // Build data array
-  let aoa = [];
-  if (layout === 'tall') {
-    if (sub) aoa.push([sub]);
-    aoa.push(includeGender ? ['グループ', '番号', '名前', '性別'] : ['グループ', '番号', '名前']);
-    groups.forEach((g, gi) => {
-      g.forEach((p, pi) => {
-        const row = [getGroupName(gi), pi + 1, p.name];
-        if (includeGender) row.push(p.gender === 'm' ? '男' : p.gender === 'f' ? '女' : '');
-        aoa.push(row);
-      });
-    });
-  } else {
-    const maxLen = Math.max(...groups.map(g => g.length));
-    if (sub) aoa.push([sub]);
-    if (includeGender) {
-      aoa.push(groups.flatMap((_, i) => [getGroupName(i), '性別', '']));
-      for (let r = 0; r < maxLen; r++) {
-        aoa.push(groups.flatMap(g => r < g.length ? [g[r].name, g[r].gender === 'm' ? '男' : g[r].gender === 'f' ? '女' : '', ''] : ['', '', '']));
-      }
-    } else {
-      aoa.push(groups.map((_, i) => getGroupName(i)));
-      for (let r = 0; r < maxLen; r++) {
-        aoa.push(groups.map(g => r < g.length ? g[r].name : ''));
-      }
-    }
-  }
+  const aoa=groupRows(groups,groups.map((_,i)=>getGroupName(i)),{layout,gender:includeGender,roles:roleAssignments,includeRoles:$('role-export').checked});
+  if(sub)aoa.unshift([sub]);
 
   const ws = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -1102,11 +1098,11 @@ function downloadExcel() {
   // Summary sheet
   const sumAoa = [
     ['生成日', new Date().toLocaleDateString('ja-JP')],
-    ['合計人数', persons.length],
+    ['合計人数', eligible().length],
     ['グループ数', groups.length],
   ];
-  const mc = persons.filter(p => p.gender === 'm').length;
-  const fc2 = persons.filter(p => p.gender === 'f').length;
+  const mc = eligible().filter(p => p.gender === 'm').length;
+  const fc2 = eligible().filter(p => p.gender === 'f').length;
   if (includeGender && mc + fc2 > 0) {
     sumAoa.push(['男子', mc], ['女子', fc2]);
   }
@@ -1150,7 +1146,8 @@ $('gender-balance-toggle').setAttribute('aria-label','男女バランスを均�
 $('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file-input').click()}});
 for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
 document.addEventListener('keydown',e=>{if(!$('tab-reveal').classList.contains('active')||!$('reveal-screen').classList.contains('active')||e.target.matches('input,textarea,select,button'))return;if(e.key==='ArrowRight')navReveal(1);if(e.key==='ArrowLeft')navReveal(-1);if(e.key==='Escape')closeReveal()});
-refreshTabs();updatePreview();
+$('avoid-repeat').addEventListener('change',()=>{invalidate();updatePreview()});
+renderRules();renderHistory();refreshTabs();updatePreview();
 </script>
 <footer style="border-top: 0.5px solid #e0e0e0; padding: 1.5rem 0 1rem; text-align: center;">
   <p style="font-size: 15px; color: #888; margin: 0 0 4px;">「あったらいいのに」を、作ってる。</p>
