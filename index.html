@@ -308,6 +308,11 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 #clean-history-total{font-size:clamp(16px,2.5vw,23px)}
 @media(max-width:420px){.clean-schedule-table th,.clean-schedule-table td{min-width:70px;padding:7px 6px}#clean-project-dialog{padding:12px}}
 @media print{#clean-project-dialog{display:none!important}#paper-output .clean-print-table{width:100%;min-width:0;table-layout:fixed;font-size:10pt;break-inside:auto}#paper-output .clean-print-table th,#paper-output .clean-print-table td{min-width:0;max-width:none;position:static;border:1px solid #777;background:white!important;color:black;padding:2mm;overflow-wrap:anywhere}#paper-output .clean-print-table thead{display:table-header-group}#paper-output .clean-print-table tr{break-inside:avoid}}
+
+#tab-backup input[type="password"],#tab-backup input[type="file"]{display:block;width:100%;font:inherit;min-height:44px;border:1px solid #b5c2d2;border-radius:8px;padding:10px;background:#fff;color:#172c42;margin-bottom:12px}
+.backup-warning{padding:12px 14px;border:1px solid #d8b082;border-radius:10px;color:#764418;background:#fff7ed;margin:12px 0}
+.backup-warning p{font-size:13px;margin-top:6px}
+#backup-status:empty{display:none}
 </style>
 </head>
 <body>
@@ -317,7 +322,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
     <p>名簿から班分け・席替え、先生による微調整、教室で発表、印刷・保存まで。</p>
   </div>
 
-  <div class="privacy">名簿・結果はこの画面のメモリ内で扱い、アプリは外部へ送信・端末に自動保存しません。再読み込みで消去されます。Excel用ライブラリは外部CDNから取得します。共有端末では終了後に名簿を消去してください。</div>
+  <div class="privacy">名簿・結果はこの画面のメモリ内で扱い、自動保存はしません。再読み込みで消去されます。必要な場合のみ「保存・復元」から暗号化ファイルを端末に保存できます。Excel用ライブラリは外部CDNから取得します。共有端末では終了後に名簿を消去してください。</div>
   <div class="tabs" aria-label="操作ステップ">
     <button class="tab active" onclick="switchTab('input')">① 名簿</button>
     <button class="tab" onclick="switchTab('settings')">② 設定</button>
@@ -327,6 +332,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
     <button class="tab" onclick="switchTab('seats')">⑥ 座席表</button>
     <button class="tab" onclick="switchTab('duties')">⑦ 係・当番</button>
     <button class="tab" onclick="switchTab('cleaning')">⑧ 清掃計画</button>
+    <button class="tab" onclick="switchTab('backup')">⑨ 保存・復元</button>
   </div>
 
   <!-- ① 名簿 -->
@@ -695,9 +701,9 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
       <div class="row" style="margin-top:12px"><div class="col"><label class="lbl" for="seat-rows">前後の行数</label><input id="seat-rows" type="number" value="6" min="1" max="12" step="1" onchange="readSeatDimensions()"></div><div class="col"><label class="lbl" for="seat-cols">左右の列数</label><input id="seat-cols" type="number" value="6" min="1" max="12" step="1" onchange="readSeatDimensions()"></div></div>
       <div id="seat-capacity" role="status" class="hint-box"></div>
       <div class="sep"></div><p class="lbl">並べ方</p><div class="choice-set" role="group" aria-label="座席の並べ方">
-        <label><input type="radio" id="seat-order-random" name="seat-order" checked onchange="setSeatOrder('random')">ランダム</label>
-        <label><input type="radio" name="seat-order" onchange="setSeatOrder('seq')">名簿順</label>
-        <label><input type="radio" name="seat-order" onchange="setSeatOrder('group')">班ごとに近く</label>
+        <label><input type="radio" id="seat-order-random" name="seat-order" checked data-order="random" onchange="setSeatOrder('random')">ランダム</label>
+        <label><input type="radio" name="seat-order" data-order="seq" onchange="setSeatOrder('seq')">名簿順</label>
+        <label><input type="radio" name="seat-order" data-order="group" onchange="setSeatOrder('group')">班ごとに近く</label>
       </div><p class="teacher-note">班ごとに近く：現在の班分けから順に配置します。固定席や位置指定を優先するため隣接は保証しません。班分けの同班・別班条件は座席自体の距離条件ではありません。</p>
     </div>
     <div class="card">
@@ -790,12 +796,39 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
     <div class="card"><div class="card-title">先生専用：清掃場所の担当回数</div><details><summary>班ごとの場所別担当回数</summary><div id="clean-counts" class="duty-table-scroll"></div></details><div class="btn-group"><button class="btn" id="clean-undo" onclick="cleanUndo()" disabled>直前の確定計画を取り消す</button><button class="btn" id="clean-forget" onclick="cleanForget()" disabled>全履歴を消去</button></div><p class="teacher-note">履歴は最大100週。同じ画面を開いている間だけ保持します。再読み込み・名簿全消去・清掃班の再登録で消去されます。</p></div>
   </div>
   <dialog id="clean-project-dialog" aria-label="児童向け清掃計画"><div class="seat-project-head"><h2>清掃場所ローテーション</h2><button class="btn" onclick="document.getElementById('clean-project-dialog').close()">閉じる</button></div><div class="duty-table-scroll" id="clean-project-content"></div></dialog>
+
+  <div id="tab-backup" class="section">
+    <div class="card">
+      <div class="card-title">保存・復元（先生専用）</div>
+      <p class="teacher-note">学校で認められた端末・保管先でのみ利用してください。個人情報を含むため自動保存はしません。必要な時だけパスワードで暗号化したファイルを作成します。</p>
+      <p class="hint-box" id="backup-summary"></p><p class="teacher-note" id="backup-support"></p>
+      <details><summary>バックアップに含まれる内容</summary><p class="teacher-note">名簿・出欠・班分け条件と結果・前回の班・役割・座席表と位置指定・当番の確定履歴・清掃班と確定計画。未確定の当番案・清掃案、交換の取り消し状態、印刷タイトルなど一時的な表示設定は含みません。復元時には現在のデータが置き換わります。</p></details>
+      <div class="backup-warning"><strong>パスワードを忘れると復元できません。</strong><p>推測されにくい長いパスワードを使用し、バックアップファイルとは別に学校のルールに従って管理してください。</p></div>
+      <p class="teacher-note">アプリは暗号化ファイルを端末にダウンロードするのみで、クラウド同期・自動保存は行いません。Excelライブラリは外部CDNを利用しているため、実児童データで使う前に校内規程と配信環境を確認してください。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">暗号化して保存</div>
+      <div class="row"><div class="col"><label class="lbl" for="backup-password">パスワード（12文字以上）</label><input id="backup-password" type="password" autocomplete="new-password" maxlength="256" spellcheck="false"></div><div class="col"><label class="lbl" for="backup-confirm-password">確認用パスワード</label><input id="backup-confirm-password" type="password" autocomplete="new-password" maxlength="256" spellcheck="false"></div></div>
+      <button class="btn primary" id="backup-save" onclick="saveGroupingBackup()" disabled>暗号化ファイルを保存</button>
+      <p class="teacher-note">保存データはAES-256-GCMで暗号化し、パスワードからPBKDF2-SHA256で鍵を導出します。暗号化されるのはこのバックアップだけです。通常のPDF・CSV・Excel出力にはパスワードは付きません。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">バックアップを復元</div>
+      <label class="lbl" for="backup-file">暗号化バックアップファイル</label><input id="backup-file" type="file" accept=".grouping-backup,application/json">
+      <label class="lbl" for="backup-restore-password" style="margin-top:12px">保存時のパスワード</label><input id="backup-restore-password" type="password" autocomplete="off" maxlength="256" spellcheck="false">
+      <button class="btn primary" id="backup-open" onclick="restoreGroupingBackup()" disabled>検証して復元する</button>
+      <p class="teacher-note">パスワードが違う場合、ファイルが破損している場合、形式や内容が不正な場合は復元を中止します。検証後に置き換えの確認を行います。</p>
+    </div>
+    <p id="backup-status" class="hint-box" role="status" aria-live="polite"></p>
+  </div>
 </div>
 
 <div id="paper-output" aria-hidden="true"></div><style id="paper-page-style"></style>
 <script src="./seats-ui.js"></script>
 <script src="./duties-ui.js"></script>
 <script src="./cleaning-ui.js"></script>
+<script src="./backup-core.js"></script>
+<script src="./backup-ui.js"></script>
 <script>
 // ═══ CONSTANTS ═══
 const SAMPLE_NAMES=['山田太郎','鈴木花子','田中一郎','佐藤美咲','伊藤健二','渡辺由美','中村翔太','小林奈々','加藤大輔','吉田理恵','山口誠','松本優子','井上浩二','木村沙織','林謙一','斎藤実桜','清水義雄','山本千夏','森田勇気','池田真由','橋本拓也','石川光','宮本玲奈','坂本明','尾田恵美','杉山隆一','内田菜摘','前田大輝','長谷川瞳','藤田聡','岡田朱音','西村哲','安田彩香','高橋葵'];
@@ -820,7 +853,7 @@ let pairRules=[],pairPicks=[],previousGroups=[],roleAssignments=new Map(),lastRo
 const $=id=>document.getElementById(id);
 function rosterLabel(p){return (persons.indexOf(p)+1)+'　'+p.name}
 function clearDerived(){roleAssignments=new Map();lastRoleAssignments=null;$('role-status').textContent='';}
-function clearPrivateState(){resetSeatPrivate();dutyClearPrivate();cleanClearPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
+function clearPrivateState(){backupClearSecrets();resetSeatPrivate();dutyClearPrivate();cleanClearPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
 function invalidateOutputs(){$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'}}
 function renderHistory(){const prior=previousGroups.flat().length;$('history-state').textContent=prior?'前回の記録：'+prior+'名・'+previousGroups.length+'班（この画面のメモリのみ）':'前回の班分けは未記録';$('forget-history').disabled=!prior;$('avoid-repeat').disabled=!prior;if(!prior)$('avoid-repeat').checked=false;}
 function rememberGroups(){if(!groups.length)return;previousGroups=groups.map(g=>g.slice());renderHistory();$('history-message').textContent='現在の班分けを前回の記録として保持しました。次の生成から利用できます。';}
@@ -854,14 +887,14 @@ function undoSwap(){if(lastSwap){swapMembers(...lastSwap);seatGroupsChanged();du
 
 // ═══ TABS ═══
 function switchTab(name) {
-  const tabs = ['input','settings','result','reveal','export','seats','duties','cleaning'];
+  const tabs = ['input','settings','result','reveal','export','seats','duties','cleaning','backup'];
   if(['result','reveal','export'].includes(name)&&!groups.length){name=persons.length?'settings':'input';}
   if(name!=='reveal'){resetStage();if(document.fullscreenElement===$('stage'))document.exitFullscreen?.().catch(()=>{});}
   tabs.forEach((t, i) => {
     document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
   });
-  if (name === 'settings') { updateGenderSection(); renderRules(); updatePreview(); } if(name==='seats')seatRender(); if(name==='duties')renderDuty(); if(name==='cleaning')renderCleaning(); refreshTabs();
+  if (name === 'settings') { updateGenderSection(); renderRules(); updatePreview(); } if(name==='seats')seatRender(); if(name==='duties')renderDuty(); if(name==='cleaning')renderCleaning(); if(name==='backup')backupUpdatePanel(); else backupClearSecrets(); refreshTabs();
 }
 
 function switchExport(name) {
@@ -1294,7 +1327,7 @@ $('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.
 for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
 document.addEventListener('keydown',e=>{if(!$('tab-reveal').classList.contains('active')||!$('reveal-screen').classList.contains('active')||e.target.matches('input,textarea,select,button'))return;if(e.key==='ArrowRight')navReveal(1);if(e.key==='ArrowLeft')navReveal(-1);if(e.key==='Escape')closeReveal()});
 $('avoid-repeat').addEventListener('change',()=>{invalidate();updatePreview()});
-renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();renderCleanPlaces();renderCleaning();
+renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();renderCleanPlaces();renderCleaning();backupUpdatePanel();
 $('seat-project-dialog').addEventListener('close',()=>{$('seat-project-content').textContent=''});
 $('duty-project-dialog').addEventListener('close',()=>{$('duty-project-content').textContent=''});
 $('clean-project-dialog').addEventListener('close',()=>{$('clean-project-content').textContent=''});
