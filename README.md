@@ -61,3 +61,5 @@ node tests/core.test.cjs で純粋関数を再現可能。人数・配分・CSV�
 
 - CSPで外部スクリプト・接続を制限（既存のインライン処理は許可）。外部配信を完全に遮断する保証や第三者コードの安全性保証ではない。校内規程と配信先の確認は必要。
 - `scripts/prepare-vendor.sh`（公式配布物・ライセンス・ハッシュ・Excel往復）、`scripts/build-release.sh`（公開候補のdist生成、公開しない）、`scripts/qa.sh`（回帰・実暗号・Playwright）、`tests/browser.test.cjs`（架空名簿で一連の機能、端末幅、実PDF・Excel・暗号化ファイル往復、外部接続確認）、`docs/release-gate.md` を追加。現環境ではGitHub/CDNに直接接続できず、vendor実体未取得、実ブラウザー・Node暗号試験は未実行。CIで実行する準備を行った。
+
+- 初回CIでSheetJS公式0.20.3の取得・ライセンス抽出・Excel往復に成功。取得済みアーカイブSHA-256 `8dc73fc3b00203e72d176e85b50938627c7b086e607c682e8d3c22c02bb99fe8` を固定（初回配布物の署名を独立に検証したものではない）。Playwright 1.56.1がUbuntu 26.04に非対応のため、CIをUbuntu 24.04に固定。Node試験をブラウザー導入前に実行するよう分離。
