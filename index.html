@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>グルーピングツール</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<title>学級経営ナビ | まなびたね・グルーピングツール</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<script src="./vendor/xlsx.full.min.js"></script>
+<script src="./grouping-core.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -212,25 +214,253 @@ input:checked+.slider:before{transform:translateX(16px)}
 
 .empty{text-align:center;padding:40px;color:var(--text3)}
 .empty-icon{font-size:36px;display:block;margin-bottom:10px;opacity:.4}
+/* v2: classroom-first, responsive and keyboard-friendly */
+:root{--bg:#f2f5f9;--bg3:#e9eef4;--border:#d6dde7;--border2:#b5c2d2;--text:#172c42;--text2:#43566b;--text3:#5d7086;--accent:#174d78}
+body{font-family:"BIZ UDPGothic","Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px}
+.app{max-width:1080px;padding:26px 18px 48px}
+.header{margin-bottom:22px;padding:23px 26px;border-radius:18px;background:#173c5b;color:#fff}
+.header h1{font-size:clamp(23px,4vw,32px);font-weight:750}
+.header p{color:#e0edf7;font-size:14px}
+.brand{font-size:12px;letter-spacing:.08em;color:#d4e6f5;margin-bottom:5px}
+.privacy{padding:11px 14px;background:#fff;border:1px solid var(--border);border-radius:12px;margin:12px 0 18px;color:var(--text2);font-size:13px}
+.tabs,.export-tabs,.mode-toggle{width:100%;flex-wrap:wrap;gap:5px;padding:5px}
+.tab,.export-tab,.mode-btn{flex:1 1 auto;min-height:44px;font-size:14px;padding:9px 12px;white-space:normal}
+.tab.active,.export-tab.active,.mode-btn.active{background:#174d78;color:#fff}
+.tab:disabled{opacity:.5;cursor:not-allowed}
+.card{padding:22px;border-radius:16px}
+.card-title{font-size:18px;letter-spacing:0;color:var(--text)}
+label.lbl{font-size:14px;color:var(--text)}
+input[type=text],input[type=number],textarea{font-size:16px;min-height:44px}
+.btn,.stage-close,.nav-btn,.finale-btn{min-height:44px;font-size:14px;white-space:normal}
+.btn.primary:hover{background:#123b5c}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #d18b18!important;outline-offset:3px}
+.choice-set{display:flex;flex-wrap:wrap;gap:6px}
+.choice-set label{display:flex;align-items:center;gap:7px;min-height:44px;border:1px solid var(--border2);border-radius:10px;background:#fff;padding:8px 11px;cursor:pointer;font-size:13px;flex:1 1 140px}
+.choice-set label:has(input:checked){border:2px solid #174d78;background:#e6f1fb;padding:7px 10px;color:#143e61;font-weight:700}
+.choice-set input{accent-color:#174d78;width:17px;height:17px;flex:none}
+.name-chip{padding:3px 6px;max-width:100%}
+.name-chip button{min-height:44px;font:inherit;border:0;background:transparent;color:inherit;cursor:pointer;overflow-wrap:anywhere;text-align:left}
+.name-chip .name-action{padding:4px 7px}
+.name-chip .delete-action{min-width:44px;color:#96352d}
+.mbr{font-size:15px;overflow-wrap:anywhere}
+.mbr button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:7px;background:transparent;border:1px solid transparent;border-radius:8px;font:inherit;color:inherit;min-height:44px;overflow-wrap:anywhere;cursor:pointer}
+.mbr button[aria-pressed=true]{border-color:#174d78;background:#e6f1fb}
+.gc .gh{gap:6px;overflow-wrap:anywhere}
+.groups-grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.stage-wrap{aspect-ratio:auto;min-height:420px;max-height:none;height:clamp(420px,60vw,650px)}
+.reveal-screen,.finale-screen{visibility:hidden}.reveal-screen.active,.finale-screen.active{visibility:visible}
+.reveal-screen{padding:76px 12px 80px;justify-content:flex-start;gap:4px}
+.rv-title{font-size:clamp(26px,5vw,52px);max-width:95%;text-align:center;overflow-wrap:anywhere;line-height:1.15}
+.rv-count{margin:0 0 8px}
+.members-list{min-height:0;overflow:auto;max-width:100%;width:100%;align-content:flex-start;flex:1;gap:8px;padding:6px}
+.mp{max-width:100%;overflow-wrap:anywhere;font-size:clamp(14px,2vw,23px)}
+.nav-bar{gap:8px;padding:0 8px;bottom:12px}.progress-dots{display:none}
+#stage:fullscreen{height:100%;border-radius:0}
+body.calm .stage-wrap *,body.calm .stage-wrap{animation:none!important;transition:none!important}
+.color-opt{min-width:44px;min-height:44px}
+#result-edit-help{margin:0 0 10px;color:var(--text2);font-size:13px}
+#paper-output{display:none}
+@media(max-width:600px){.app{padding:12px 10px 30px}.header{padding:18px}.card{padding:15px}.pdf-grid{grid-template-columns:1fr}.col{min-width:min(100%,150px)}.tabs .tab{flex:1 1 28%}.toolbar .btn,.btn-group .btn{flex:1 1 auto;justify-content:center}.upload-zone{padding:18px 10px}.stage-wrap{height:480px}.top-bar{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{body{background:white;color:black}.app,footer{display:none!important}#paper-output{display:block!important;font-size:12pt}#paper-output h1{font-size:18pt;margin:0 0 2mm}#paper-output p{margin:0 0 4mm}#paper-output .paper-grid{columns:var(--paper-cols,3);column-gap:5mm}#paper-output .paper-card{break-inside:avoid;border:1px solid #777;margin:0 0 4mm;padding:2mm;overflow-wrap:anywhere}#paper-output .paper-card h2{font-size:12pt;border-bottom:1px solid #888;padding:1mm;margin:0 0 2mm}#paper-output .paper-name{padding:1mm 0;break-inside:avoid}#paper-output .paper-card.long{break-inside:auto}}
+.teacher-note{font-size:13px;color:var(--text2);margin:8px 0;overflow-wrap:anywhere}
+.name-chip.absent{background:#edf0f3;border:2px dashed #a8b3c0;color:#43566b}.name-chip.absent .name-action{text-decoration:line-through}
+.name-chip .attendance-action{min-width:58px;border:1px solid #b5c2d2;border-radius:8px;padding:3px 8px;background:white;color:#174d78;font-weight:700}
+.name-chip.absent .attendance-action{color:#82401e;background:#fff3e7;border-color:#c68e66}
+.rule-pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:6px;max-height:260px;overflow:auto;padding:6px 4px;margin-top:8px}.rule-person{justify-content:flex-start;text-align:left;overflow-wrap:anywhere;min-width:0}.rule-person[aria-pressed=true]{background:#174d78;color:white;border-color:#174d78}
+.rule-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}.rule-line button{flex:none}
+details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}details>summary span{font-weight:400;font-size:13px;color:var(--text2);margin-left:6px}
+.setting-check{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:600;cursor:pointer}.setting-check input{width:20px;height:20px;accent-color:#174d78;flex:none}.result-tools{margin-top:12px}
+@media(max-width:600px){.name-chip{width:100%;border-radius:12px}.name-chip .name-action{flex:1}.rule-pool{max-height:230px}}
+
+#tab-seats .choice-set button{flex:1 1 145px;justify-content:center}#tab-seats [data-seat-zone][aria-pressed=true]{background:#174d78;color:white;border-color:#174d78}
+.seat-shortage{border-color:#b76a36;color:#8c4118;background:#fff3e7}.seat-scroll{overflow-x:auto;padding:4px 4px 12px;margin-top:14px}
+.seat-board{background:#284f4a;color:white;border:2px solid #456a63;border-radius:8px;padding:10px;text-align:center;font-weight:700;margin:0 0 12px;min-width:200px}
+.seat-grid{display:grid;grid-template-columns:repeat(var(--seat-cols,6),minmax(76px,1fr));gap:7px;min-width:min-content}
+.seat-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #aebed0;background:#f9fbfd;border-radius:9px;min-height:83px;padding:7px 4px;color:#172c42;font:inherit;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.seat-cell:hover{background:#e6f1fb}.seat-cell.picked{border:3px solid #174d78;background:#e6f1fb;padding:5px 2px}.seat-coordinate,.seat-hint{font-size:11px;color:#43566b}.seat-name{font-size:15px;font-weight:700}
+.seat-cell.blocked{background:#e2e6eb;border:1px dashed #8393a5;color:#475568}.seat-cell.blocked .seat-name{font-size:12px}
+#seat-project-dialog{width:min(96vw,1200px);max-height:94vh;border:1px solid #b5c2d2;border-radius:16px;padding:20px;color:#172c42;background:white;overflow:auto}
+#seat-project-dialog::backdrop{background:rgba(10,24,38,.7)}.seat-project-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
+.seat-project-content{overflow:auto}.seat-view-table,.seat-print-table{width:100%;border-collapse:separate;border-spacing:6px;table-layout:fixed}.seat-view-table caption,.seat-print-table caption{background:#284f4a;color:white;text-align:center;font-weight:bold;padding:10px;border-radius:5px;margin-bottom:8px}
+.seat-view-table td,.seat-print-table td{padding:8px 5px;border:1px solid #9aaabd;border-radius:6px;text-align:center;vertical-align:middle;font-weight:700;overflow-wrap:anywhere;height:55px}
+.seat-view-table td.blocked,.seat-print-table td.blocked{background:#e2e6eb;border-style:dashed;font-weight:400}.seat-view-table{min-width:500px}
+@media(max-width:600px){.seat-grid{gap:5px;grid-template-columns:repeat(var(--seat-cols,6),minmax(64px,1fr))}.seat-cell{min-height:72px}.seat-name{font-size:14px}#seat-project-dialog{padding:12px}}
+@media print{#seat-project-dialog{display:none!important}.seat-print-table{border-spacing:2mm;break-inside:avoid}.seat-print-table caption{background:white;color:#000;border:1px solid #777}.seat-print-table td{border:1px solid #777;font-size:10pt;padding:1.5mm;height:9mm;color:#000}.seat-print-table td.blocked{background:#eee!important}}
+
+#tab-duties .choice-set button{flex:1 1 130px;justify-content:center}#tab-duties [data-duty-preset][aria-pressed=true]{background:#174d78;color:#fff;border-color:#174d78}
+.duty-task-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(64px,100px) auto;gap:8px;align-items:end;margin:0 0 10px}.duty-task-row button{min-height:44px}
+.duty-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.duty-result-state{font-size:15px;color:#174d78;margin:10px 0}
+.duty-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.duty-pool-card{border:1px solid #aebed0;border-radius:10px;overflow:hidden;padding:10px;break-inside:avoid}
+.duty-pool-card h3{font-size:16px;padding:6px 9px;background:#e7eff8;color:#174d78;border-radius:7px;overflow-wrap:anywhere}
+.duty-role-block{padding:8px 5px;border-bottom:1px solid #d6dde7}.duty-role-block:last-child{border-bottom:0}.duty-role-block h4{font-size:13px;color:#43566b;margin-bottom:4px;overflow-wrap:anywhere}.duty-person{font-size:16px;font-weight:650;overflow-wrap:anywhere}
+.duty-table-scroll{overflow:auto}.duty-count-table{border-collapse:collapse;width:100%;font-size:13px;min-width:320px}.duty-count-table td,.duty-count-table th{border-bottom:1px solid #d6dde7;padding:8px;text-align:left;overflow-wrap:anywhere}.duty-count-table th{background:#e9eef4;color:#172c42}
+#duty-project-dialog{width:min(94vw,1100px);max-height:94vh;border:1px solid #b5c2d2;border-radius:16px;padding:20px;color:#172c42;background:white;overflow:auto}#duty-project-dialog::backdrop{background:rgba(10,24,38,.75)}#duty-project-dialog .duty-person{font-size:clamp(18px,3vw,28px)}
+@media(max-width:420px){.duty-task-row{grid-template-columns:minmax(0,1fr) 72px}.duty-task-row>button{grid-column:1/-1;justify-content:center}.duty-cards{grid-template-columns:1fr}}
+@media print{#duty-project-dialog{display:none!important}#paper-output .duty-cards{display:block;columns:3;column-gap:5mm}#paper-output .duty-pool-card{margin-bottom:3mm;border:1px solid #777;break-inside:avoid}#paper-output .duty-pool-card h3{background:white;color:black;border-bottom:1px solid #777}#paper-output .duty-person{font-size:12pt;color:black}}
+
+.clean-schedule-table{border-collapse:collapse;min-width:100%;width:max-content;table-layout:auto;font-size:14px}
+.clean-schedule-table th,.clean-schedule-table td{border:1px solid #c9d5e2;text-align:center;min-width:76px;padding:10px 9px;max-width:180px;overflow-wrap:anywhere}
+.clean-schedule-table th{background:#e7eff8;color:#174d78;font-weight:700}.clean-schedule-table tbody th{position:sticky;left:0;background:#edf3f9}.clean-schedule-table tbody tr:nth-child(even) td{background:#f5f8fb}
+#clean-project-dialog{width:min(96vw,1300px);max-height:94vh;border:1px solid #b5c2d2;border-radius:16px;padding:20px;color:#172c42;background:white;overflow:auto}#clean-project-dialog::backdrop{background:rgba(10,24,38,.75)}
+#clean-project-dialog .clean-schedule-table{font-size:clamp(14px,2vw,23px)}
+#clean-history-total{font-size:clamp(16px,2.5vw,23px)}
+@media(max-width:420px){.clean-schedule-table th,.clean-schedule-table td{min-width:70px;padding:7px 6px}#clean-project-dialog{padding:12px}}
+@media print{#clean-project-dialog{display:none!important}#paper-output .clean-print-table{width:100%;min-width:0;table-layout:fixed;font-size:10pt;break-inside:auto}#paper-output .clean-print-table th,#paper-output .clean-print-table td{min-width:0;max-width:none;position:static;border:1px solid #777;background:white!important;color:black;padding:2mm;overflow-wrap:anywhere}#paper-output .clean-print-table thead{display:table-header-group}#paper-output .clean-print-table tr{break-inside:avoid}}
+
+#tab-backup input[type="password"],#tab-backup input[type="file"]{display:block;width:100%;font:inherit;min-height:44px;border:1px solid #b5c2d2;border-radius:8px;padding:10px;background:#fff;color:#172c42;margin-bottom:12px}
+.backup-warning{padding:12px 14px;border:1px solid #d8b082;border-radius:10px;color:#764418;background:#fff7ed;margin:12px 0}
+.backup-warning p{font-size:13px;margin-top:6px}
+#backup-status:empty{display:none}
+
+/* v3.0 teacher workspace */
+:root{--bg:#f3f6fa;--text:#172c42;--text2:#40576d;--accent:#184e79;--border:#d4dee9}
+.app{max-width:1180px;padding:26px 20px 44px}
+.header{position:relative;margin-bottom:12px;padding:22px 24px;border-radius:18px;background:#173b59}
+.header h1{font-size:clamp(25px,4vw,35px)}.header p{max-width:72%}
+.workspace-header-count{position:absolute;right:22px;top:24px;background:#ffffff1a;border:1px solid #ffffff3b;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:650;color:#fff}
+.privacy{font-size:12px;margin:12px 0}
+.workspace-nav{margin:0 0 20px}.workspace-nav-main{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:5px;background:#e7edf4;border-radius:12px}
+.workspace-nav .tab{display:flex;align-items:center;justify-content:center;min-height:46px;line-height:1.25;padding:8px 5px;font-size:14px;white-space:normal;min-width:0}
+.workspace-nav .tab.active{background:#184e79;color:white;font-weight:700}
+.workspace-nav-steps{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 8px;border:1px solid var(--border);background:white;border-radius:12px;flex-wrap:wrap}
+.workspace-nav-steps[hidden]{display:none}.workspace-nav-steps span{font-size:12px;color:var(--text2);padding:0 4px}.workspace-nav-steps .tab{flex:1 1 90px;background:#f1f5f9}
+.workspace-hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:24px;background:white;border:1px solid var(--border);border-radius:18px}
+.workspace-eyebrow{font-size:12px;font-weight:700;letter-spacing:.07em;color:#47637d;margin-bottom:6px}
+.workspace-hero h2{font-size:clamp(25px,4vw,34px);line-height:1.2;font-weight:750;margin-bottom:8px}
+.workspace-lead{font-size:14px;color:var(--text2);line-height:1.6}
+.workspace-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.workspace-stats>div{padding:12px 14px;border-radius:12px;background:#edf3f8;display:flex;flex-direction:column;gap:2px}
+.workspace-stats span{font-size:13px;color:var(--text2)}.workspace-stats strong{font-size:clamp(21px,3.5vw,29px);color:#184e79;font-variant-numeric:tabular-nums}
+.workspace-label{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 10px;flex-wrap:wrap}
+.workspace-label h2{font-size:20px}.workspace-label p{font-size:13px;color:var(--text2)}
+.workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.workspace-card{display:flex;flex-direction:column;text-align:left;gap:8px;min-width:0;min-height:218px;padding:18px 20px;border:1px solid var(--border);border-radius:16px;background:white;color:#172c42;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.workspace-card:hover{border-color:var(--wc);background:#f9fbfd}.workspace-card:disabled{opacity:.55;cursor:not-allowed}
+.wc-blue{--wc:#185fa5;--wc-l:#e5f0fb}.wc-teal{--wc:#17685f;--wc-l:#e5f4f1}.wc-violet{--wc:#594b8a;--wc-l:#f0edf9}.wc-amber{--wc:#895c27;--wc-l:#f9f0e0}.wc-slate{--wc:#52657b;--wc-l:#edf2f7}
+.wc-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--wc-l);color:var(--wc);font-size:23px;font-weight:700}
+.workspace-card strong{font-size:19px;font-weight:750;line-height:1.35}.wc-description{font-size:14px;line-height:1.55;color:#40576d}
+.wc-status{margin-top:auto;font-size:12px;font-weight:650;color:var(--wc);overflow-wrap:anywhere}
+.wc-go{font-size:13px;font-weight:700;color:var(--wc)}
+.workspace-foot-card{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.workspace-foot-card h3{font-size:16px}
+.workspace-danger{color:#943b36;border-color:#c6a5a3}
+@media(max-width:850px){.workspace-nav-main{grid-template-columns:repeat(4,minmax(0,1fr))}.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.app{padding:10px 9px 25px}.header{padding:17px}.header p{max-width:100%}.workspace-header-count{position:static;display:inline-block;margin-top:8px;padding:3px 9px}.workspace-nav-main{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-nav .tab{font-size:13px}.workspace-hero{grid-template-columns:1fr;padding:16px;gap:12px}.workspace-hero>.btn{justify-content:center}.workspace-stats{gap:6px}.workspace-stats>div{padding:9px}.workspace-grid{gap:8px}.workspace-card{padding:13px 10px;min-height:205px;gap:6px}.workspace-card strong{font-size:16px}.wc-description{font-size:12px}.wc-icon{width:42px;height:42px;font-size:19px}.wc-status,.wc-go{font-size:12px}.workspace-label h2{font-size:18px}.workspace-nav-steps span{flex-basis:100%}.workspace-nav-steps .tab{flex-basis:40%}}
+@media(max-width:340px){.workspace-grid{grid-template-columns:1fr}.workspace-card{min-height:150px}}
+
+/* Selectable presentation effects. No strobe or rapid flashing. */
+.reveal-mode-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:14px 0}
+.reveal-mode-card{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;background:#fff;color:#172c42;text-align:left;font:inherit;padding:8px;border:2px solid #d5dfe9;border-radius:13px;cursor:pointer}
+.reveal-mode-card[aria-pressed=true]{border-color:#174d78;box-shadow:0 0 0 1px #174d78;background:#eef5fb}
+.reveal-mode-card strong{font-size:14px;line-height:1.3;padding:0 2px}.reveal-mode-card small{font-size:11px;color:#43566b;padding:0 2px;line-height:1.4}
+.mode-preview{display:grid;place-items:center;height:66px;border-radius:8px;font-size:30px;font-weight:700;overflow:hidden;text-shadow:0 2px 12px #0003}
+.preview-stage{background:radial-gradient(ellipse at 50% 10%,#fde6a866,transparent 65%),#162039;color:#fff2c9}
+.preview-roulette{background:repeating-conic-gradient(from 22deg,#f9d87a 0deg 45deg,#354d78 45deg 90deg);color:white;text-shadow:0 2px 9px #06152c}
+.preview-treasure{background:linear-gradient(155deg,#6c401d,#c58734 52%,#3b251b);color:#ffedb5}
+.preview-festival{background:radial-gradient(circle at 15% 25%,#ffd166 0 3px,transparent 4px),radial-gradient(circle at 78% 25%,#ec98c9 0 4px,transparent 5px),radial-gradient(circle at 70% 80%,#a6e2e3 0 3px,transparent 4px),linear-gradient(135deg,#30235b,#67467c);color:#fff3bf}
+.preview-simple{background:#eef2f6;color:#43566b}
+.reveal-options{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.reveal-options .setting-check{font-size:13px}.reveal-options .teacher-note{margin-left:auto}
+.stage-wrap[data-effect="stage"]{background:radial-gradient(ellipse at 50% 5%,#34435b 0%,#121d31 45%,#0a1221 100%)}
+.stage-wrap[data-effect="roulette"]{background:radial-gradient(ellipse at 50% 35%,#294878,#101a33 68%)}
+.stage-wrap[data-effect="treasure"]{background:radial-gradient(ellipse at 50% 35%,#8a552b,#2d211b 60%,#17121b)}
+.stage-wrap[data-effect="festival"]{background:radial-gradient(ellipse at 12% 14%,#673f7f88,transparent 54%),radial-gradient(ellipse at 88% 75%,#1d657788,transparent 60%),#211b42}
+.stage-wrap[data-effect="simple"]{background:#f8fafc;border-color:#cbd5e1}
+.stage-wrap[data-effect="simple"] .reveal-screen,.stage-wrap[data-effect="simple"] .finale-screen{background:#f8fafc}
+.stage-wrap[data-effect="simple"] :is(.rv-title,.mp,.finale-title,.nav-btn,.stage-close,.finale-btn){color:#172c42}
+.stage-wrap[data-effect="simple"] :is(.badge-counter,.rv-count,.rv-label,.finale-sub,.stage-idle){color:#43566b}
+.stage-wrap[data-effect="simple"] :is(.mp,.nav-btn,.stage-close,.finale-btn,.badge-counter){background:#fff;border-color:#b5c2d2}
+.stage-wrap .stage-idle{color:#e0e9f5}
+.stage-wrap .rv-label,.stage-wrap .rv-count,.stage-wrap .finale-sub{color:#d5e0ee}
+.stage-wrap[data-effect="simple"] .stage-idle{color:#43566b}
+.stage-wrap .rv-label,.stage-wrap .rv-title,.stage-wrap .rv-count,.stage-wrap .mp,.stage-wrap .finale-title,.stage-wrap .finale-sub,.stage-wrap .finale-btn{animation:none}
+.stage-wrap.effect-arrival .rv-title{animation:modeArrival .42s ease-out both}
+.stage-wrap.effect-arrival .mp{animation:modeMember .45s ease-out both}
+.stage-wrap[data-effect="festival"].effect-arrival .rv-title{animation:festivalArrival .6s ease-out both}
+.stage-wrap[data-effect="treasure"].effect-arrival .rv-title{animation:treasureArrival .55s ease-out both}
+.stage-wrap .finale-screen{background:transparent}
+.stage-wrap #confetti-canvas{z-index:31;pointer-events:none}
+.reveal-intro{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;visibility:hidden;opacity:0;pointer-events:none;padding:70px 12px 74px}
+.reveal-intro.active{visibility:visible;opacity:1;pointer-events:auto}
+.intro-counter{position:absolute;left:18px;top:18px;color:#fff;background:#ffffff18;padding:6px 12px;border-radius:20px;border:1px solid #ffffff44;font-size:12px}
+.intro-close{position:absolute;right:18px;top:16px}
+.intro-art{position:relative;display:grid;place-items:center;width:clamp(110px,24vw,200px);aspect-ratio:1;flex-shrink:0}
+.intro-visual{font-size:clamp(70px,15vw,135px);line-height:1;color:#ffe4a3;text-shadow:0 0 28px #ffdb7a66}
+.intro-title{font-size:clamp(20px,4vw,34px);color:white;text-align:center;font-weight:750}
+.intro-skip{position:absolute;bottom:16px;background:#ffffff1c}
+.wheel-pointer,.chest-base,.chest-lid{display:none}
+.stage-wrap[data-effect="stage"] .reveal-intro.active .intro-visual{animation:stageStar .65s ease-out both}
+.stage-wrap[data-effect="roulette"] .reveal-intro .intro-visual{width:95%;height:95%;border:7px solid #f8d78c;border-radius:50%;background:repeating-conic-gradient(from 0deg,#f8d78c 0deg 45deg,#4f6b98 45deg 90deg);box-shadow:0 0 0 4px #223a59,0 8px 24px #0005}
+.stage-wrap[data-effect="roulette"] .reveal-intro.active .intro-visual{animation:wheelSpin 1.45s cubic-bezier(.14,.72,.19,1) both}
+.stage-wrap[data-effect="roulette"] .wheel-pointer{display:block;position:absolute;z-index:2;top:-2px;left:calc(50% - 13px);border-left:13px solid transparent;border-right:13px solid transparent;border-top:27px solid #fff}
+.stage-wrap[data-effect="treasure"] .chest-base{display:block;position:absolute;bottom:19%;width:88%;height:40%;border-radius:8px;background:linear-gradient(90deg,#c88d38 0 12%,#663b22 12% 88%,#c88d38 88%);border:3px solid #ffcf72;box-shadow:0 8px 20px #0005}
+.stage-wrap[data-effect="treasure"] .chest-lid{display:block;position:absolute;bottom:57%;width:88%;height:25%;border-radius:40px 40px 4px 4px;background:linear-gradient(180deg,#c78b42,#704320);border:3px solid #ffcf72;transform-origin:top center}
+.stage-wrap[data-effect="treasure"] .reveal-intro.active .chest-lid{animation:chestOpen 1.2s ease-in-out both}
+.stage-wrap[data-effect="treasure"] .intro-visual{position:relative;z-index:1;transform:translateY(-22%);font-size:clamp(65px,14vw,120px);opacity:0}
+.stage-wrap[data-effect="treasure"] .reveal-intro.active .intro-visual{animation:treasureLight 1.2s ease-out both}
+.stage-wrap[data-effect="festival"] .intro-art{border-radius:50%;background:radial-gradient(circle,#fee3b844,transparent 70%);border:2px solid #fde8b966}
+.stage-wrap[data-effect="festival"] .reveal-intro.active .intro-visual{animation:festivalStar .85s ease-out both}
+.stage-wrap.effect-still :is(.reveal-intro,.rv-title,.mp,.spotlight,.finale-title,.finale-sub,.finale-btn){animation:none!important;transition:none!important}
+@keyframes modeArrival{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes modeMember{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes festivalArrival{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes treasureArrival{from{transform:translateY(16px) scale(.95);opacity:0}to{transform:none;opacity:1}}
+@keyframes stageStar{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+@keyframes wheelSpin{from{transform:rotate(0deg)}to{transform:rotate(810deg)}}
+@keyframes chestOpen{0%,25%{transform:rotateX(0deg)}75%,100%{transform:rotateX(76deg)}}
+@keyframes treasureLight{0%,30%{opacity:0;transform:translateY(5%) scale(.6)}100%{opacity:1;transform:translateY(-55%) scale(1)}}
+@keyframes festivalStar{from{opacity:.35;transform:rotate(-25deg) scale(.72)}to{opacity:1;transform:rotate(0deg) scale(1)}}
+@media(max-width:800px){.reveal-mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:450px){.reveal-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.reveal-mode-card{padding:6px}.reveal-options .teacher-note{margin-left:0}.intro-art{width:112px}}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="header">
-    <h1>グルーピングツール</h1>
-    <p>名簿の読み込み・グループ生成・ドラマチック発表・PDF/Excel出力</p>
+    <div class="brand">まなびたね ｜ 先生の道具箱</div><h1>学級経営ナビ</h1><p>グルーピングツールから、毎日の学級運営へ。</p><span class="workspace-header-count" id="nav-count">0 / 0人出席</span>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('input')">① 名簿</button>
-    <button class="tab" onclick="switchTab('settings')">② 設定</button>
-    <button class="tab" onclick="switchTab('result')">③ 結果</button>
-    <button class="tab" onclick="switchTab('reveal')">④ 発表演出</button>
-    <button class="tab" onclick="switchTab('export')">⑤ 出力</button>
-  </div>
+  <div class="privacy">名簿・結果はこの画面のメモリ内で扱い、自動保存はしません。再読み込みで消去されます。必要な場合のみ「保存・復元」から暗号化ファイルを端末に保存できます。Excelライブラリは同一サイトから読み込みます。共有端末では終了後に名簿を消去してください。</div>
+  
+  <nav class="workspace-nav" aria-label="学級経営ナビ">
+    <div class="workspace-nav-main">
+      <button class="tab active" data-nav-tab="home" onclick="switchTab('home')">ホーム</button>
+      <button class="tab" data-nav-tab="input" onclick="switchTab('input')">名簿</button>
+      <button class="tab" data-nav-tab="settings" onclick="switchTab('settings')">班分け</button>
+      <button class="tab" data-nav-tab="seats" onclick="switchTab('seats')">座席表</button>
+      <button class="tab" data-nav-tab="duties" onclick="switchTab('duties')">係・当番</button>
+      <button class="tab" data-nav-tab="cleaning" onclick="switchTab('cleaning')">清掃計画</button>
+      <button class="tab" data-nav-tab="backup" onclick="switchTab('backup')">保存・復元</button>
+    </div>
+    <div id="group-step-nav" class="workspace-nav-steps" hidden>
+      <span>班分けの手順</span><button class="tab" data-nav-tab="settings" onclick="switchTab('settings')">1 設定</button>
+      <button class="tab" data-nav-tab="result" onclick="switchTab('result')">2 結果</button>
+      <button class="tab" data-nav-tab="reveal" onclick="switchTab('reveal')">3 発表</button>
+      <button class="tab" data-nav-tab="export" onclick="switchTab('export')">4 出力</button>
+    </div>
+  </nav>
+
+  <section id="tab-home" class="section active" aria-labelledby="home-heading">
+    <div class="workspace-hero">
+      <div><div class="workspace-eyebrow">先生の道具箱　/　v3.1</div><h2 id="home-heading" tabindex="-1">今日の学級運営</h2><p id="home-roster-status" class="workspace-lead"></p></div>
+      <button type="button" class="btn primary" onclick="switchTab('input')">名簿を登録・確認する</button>
+      <div class="workspace-stats"><div><span>登録</span><strong id="home-registered">0人</strong></div><div><span>出席</span><strong id="home-present">0人</strong></div><div><span>欠席</span><strong id="home-absent">0人</strong></div></div>
+    </div>
+    <div class="workspace-label"><h2>使いたい機能を選ぶ</h2><p>名簿はすべての機能で共通です。</p></div>
+    <div class="workspace-grid">
+      <button type="button" class="workspace-card wc-blue" data-home-target="settings" onclick="openHomeTool('settings')"><span class="wc-icon" aria-hidden="true">班</span><strong>班分け</strong><span class="wc-description">ペア・活動班・体育チーム。人数と条件を選び、教室で発表。</span><span class="wc-status" id="home-group-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-teal" data-home-target="seats" onclick="openHomeTool('seats')"><span class="wc-icon" aria-hidden="true">席</span><strong>席替え・座席表</strong><span class="wc-description">教室の形、固定席、前方・後方を指定して配置。</span><span class="wc-status" id="home-seat-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-violet" data-home-target="duties" onclick="openHomeTool('duties')"><span class="wc-icon" aria-hidden="true">係</span><strong>日直・係・当番</strong><span class="wc-description">担当回数に配慮して抽選。確定した回数だけを記録。</span><span class="wc-status" id="home-duty-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-amber" data-home-target="cleaning" onclick="openHomeTool('cleaning')"><span class="wc-icon" aria-hidden="true">清</span><strong>清掃計画</strong><span class="wc-description">固定清掃班と担当場所を登録し、週ごとにローテーション。</span><span class="wc-status" id="home-clean-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-slate" data-home-target="input" onclick="openHomeTool('input')"><span class="wc-icon" aria-hidden="true">名</span><strong>名簿・出欠</strong><span class="wc-description">ファイル、貼り付け、手入力。出欠を全機能に反映。</span><span class="wc-status">名簿の管理</span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-slate" data-home-target="backup" onclick="openHomeTool('backup')"><span class="wc-icon" aria-hidden="true">保</span><strong>保存・復元</strong><span class="wc-description">暗号化したバックアップ。別の日に続きから再開。</span><span class="wc-status" id="home-backup-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+    </div>
+    <div class="card workspace-foot-card"><div><h3>データ管理</h3><p id="home-history-status" class="teacher-note"></p><p id="home-excel-status" class="teacher-note"></p><p class="teacher-note">先生専用画面には名簿や配慮条件が表示されます。児童には各機能の発表画面のみを提示してください。</p></div><div class="btn-group"><button class="btn" onclick="switchTab('backup')">保存・復元を開く</button><button class="btn workspace-danger" id="home-clear" onclick="clearNames()">名簿・履歴を全消去</button></div></div>
+  </section>
 
   <!-- ① 名簿 -->
-  <div id="tab-input" class="section active">
+  <div id="tab-input" class="section">
     <div class="card">
       <div class="card-title">名簿の読み込み</div>
       <div class="mode-toggle">
@@ -239,10 +469,10 @@ input:checked+.slider:before{transform:translateX(16px)}
         <button class="mode-btn" id="mb-manual" onclick="setMode('manual')">✏️ 手動入力</button>
       </div>
       <div id="md-file">
-        <div class="upload-zone" id="dropzone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-zone" id="dropzone" role="button" tabindex="0" aria-label="名簿ファイルを選択" onclick="document.getElementById('file-input').click()">
           <div class="icon">📂</div>
           <p>CSV・Excel・テキストをドロップ、またはクリックして選択</p>
-          <small>.csv / .xlsx / .xls / .txt 対応（列に「性別」があれば自動読み込み）</small>
+          <small>.csv / .xlsx / .xls / .txt 対応（「氏名」「性別」の見出し付きCSV・Excelに対応）</small>
         </div>
         <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.txt" onchange="handleFile(this)">
         <div style="margin-top:12px">
@@ -266,11 +496,12 @@ input:checked+.slider:before{transform:translateX(16px)}
       </div>
     </div>
 
+    <div id="roster-notice" class="hint-box" role="status" hidden></div>
     <div id="names-panel" style="display:none" class="card">
       <div class="stats" id="stats-bar">
         <div class="stat"><div class="v" id="cnt-display">0</div><div class="l">名</div></div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="btn-group" style="margin-bottom:10px"><button class="btn" onclick="allPresent()">全員を出席に戻す</button><span style="color:var(--text2);font-size:13px">出席／欠席ボタンで切替。欠席者は名簿に残り、班分けから除外されます。</span></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <span style="font-size:13px;font-weight:500">読み込み済みの名前</span>
         <button class="btn danger-sm" onclick="clearNames()">🗑 全削除</button>
       </div>
@@ -279,7 +510,7 @@ input:checked+.slider:before{transform:translateX(16px)}
         <span style="background:#E6F1FB;border:1px solid #B5D4F4;color:#185FA5;border-radius:20px;padding:2px 8px;font-size:11px;cursor:default">男</span>
         <span style="background:#FBEAF0;border:1px solid #F4B5CB;color:#993556;border-radius:20px;padding:2px 8px;font-size:11px;cursor:default">女</span>
         <span style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:2px 8px;font-size:11px;cursor:default">未設定</span>
-        ← の順に切り替わります
+        ← の順に切り替わります。性別の設定は必要な場合のみ。
       </div>
       <div class="names-wrap" id="names-preview"></div>
       <div id="gender-stats-row" class="gender-legend" style="display:none;margin-top:12px"></div>
@@ -290,6 +521,7 @@ input:checked+.slider:before{transform:translateX(16px)}
 
   <!-- ② 設定 -->
   <div id="tab-settings" class="section">
+    <div class="card"><div class="card-title">活動別のかんたん設定</div><div class="choice-set"><button class="btn" onclick="applyGroupPreset('pair')">ペア学習（2人目安）</button><button class="btn" onclick="applyGroupPreset('class')">班活動（4人目安）</button><button class="btn" onclick="applyGroupPreset('sport')">体育（4チーム目安）</button><button class="btn" onclick="applyGroupPreset('clean')">清掃（6班目安）</button></div><p class="teacher-note" id="preset-status">人数・班数をすばやく設定。必要に応じて変更できます。</p></div>
     <div class="card">
       <div class="card-title">グループ設定</div>
       <div class="row">
@@ -302,14 +534,14 @@ input:checked+.slider:before{transform:translateX(16px)}
         </div>
         <div class="col">
           <label class="lbl" id="param-label">1グループの人数</label>
-          <input type="number" id="param" value="5" min="1" onchange="updatePreview()">
+          <input type="number" id="param" value="5" min="1" max="500" step="1" onchange="updatePreview()">
         </div>
         <div class="col">
           <label class="lbl">並び順</label>
           <select id="order">
             <option value="random">ランダム（シャッフル）</option>
             <option value="seq">リスト順</option>
-            <option value="alpha">50音順</option>
+            <option value="alpha">名前順（文字順）</option>
           </select>
         </div>
       </div>
@@ -328,7 +560,7 @@ input:checked+.slider:before{transform:translateX(16px)}
           </div>
           <div class="col" id="min-size-col" style="display:none">
             <label class="lbl">1グループの最小人数</label>
-            <input type="number" id="min-size" value="3" min="1" max="20" onchange="updatePreview()">
+            <input type="number" id="min-size" value="3" min="1" max="500" step="1" onchange="updatePreview()">
           </div>
         </div>
         <div id="remainder-hint" style="font-size:12px;color:var(--text2);margin-top:8px"></div>
@@ -375,6 +607,17 @@ input:checked+.slider:before{transform:translateX(16px)}
       <div class="hint-box" id="preview-hint" style="margin-top:16px">設定を入力するとプレビューが表示されます</div>
       <div class="warn-box" id="warn-box">⚠ </div>
     </div>
+    <div class="card"><div class="card-title">条件付き班分け（先生専用・任意）</div>
+      <p class="teacher-note">氏名と条件はこの画面だけで扱います。児童への画面共有は発表タブに切り替えてから行ってください。条件の理由は記録しません。</p>
+      <details id="rules-details"><summary>同じ班・別の班にする条件を設定 <span id="rule-count">0件</span></summary>
+      <div class="choice-set" style="margin:12px 0"><label><input type="radio" name="pair-kind" id="pair-kind-same" checked>同じ班にする</label><label><input type="radio" name="pair-kind" id="pair-kind-apart">別の班にする</label></div>
+      <label class="lbl" for="rule-search">児童名・名簿番号で絞り込み</label><input type="text" id="rule-search" placeholder="検索" oninput="renderRules()" autocomplete="off">
+      <div class="rule-pool" id="rule-pool" aria-label="条件にする2人を選択"></div><p id="pair-picked" role="status" class="teacher-note"></p>
+      <div class="btn-group"><button class="btn primary" id="add-rule" onclick="addRule()" disabled>条件を追加</button><button class="btn" onclick="clearRules()">条件を全消去</button></div>
+      <p id="rule-status" class="teacher-note" role="status"></p><div id="rule-list"></div></details>
+      <div class="sep"></div><label class="setting-check"><input type="checkbox" id="avoid-repeat" disabled> 前回と同じ班のペアをなるべく減らす</label><p class="teacher-note" id="history-state">前回の班分けは未記録</p><button class="btn" id="forget-history" onclick="forgetHistory()" disabled>前回の記録を消去</button>
+      <p class="teacher-note">前回の記録は結果画面で明示的に保存した場合のみ使用。条件・人数枠が優先で、重複の最小化は保証しません。</p>
+      <p id="generation-status" class="teacher-note" role="status" aria-live="polite"></p></div>
     <div class="btn-group">
       <button class="btn" onclick="switchTab('input')">← 戻る</button>
       <button class="btn primary" onclick="generateAndGoResult()">グループを生成 →</button>
@@ -386,11 +629,18 @@ input:checked+.slider:before{transform:translateX(16px)}
   <div id="tab-result" class="section">
     <div class="toolbar">
       <button class="btn" onclick="regenerate()">🔀 再シャッフル</button>
-      <button class="btn primary" onclick="switchTab('reveal');startReveal()" style="background:#534AB7;border-color:#534AB7">✨ 発表演出を開始</button>
+      <button class="btn primary" onclick="switchTab('reveal')" style="background:#534AB7;border-color:#534AB7">✨ 発表演出を選ぶ</button>
       <button class="btn" onclick="switchTab('export')">📄 出力</button>
       <span style="flex:1"></span>
-      <span id="result-info" style="font-size:12px;color:var(--text2)"></span>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="teacher-gender" onchange="renderGroups()"> 先生用：性別を表示</label><span id="result-info" style="font-size:12px;color:var(--text2)"></span>
     </div>
+    <div id="result-edit-help" role="status">入れ替えたい2人の名前を順に選択すると、別の班へ移動できます。</div><div class="btn-group"><button class="btn" id="undo-swap" onclick="undoSwap()" disabled>↶ 入れ替えを戻す</button><button class="btn" onclick="cancelSwap()">選択解除</button></div>
+    <p class="teacher-note" id="constraint-result" role="status"></p>
+    <div class="card result-tools"><div class="card-title">班活動の準備</div><details><summary>班長・係をランダムに割り当て</summary>
+      <p class="teacher-note">1人につき最大1役。選択した役割を各班に割り当てます。人数より役割が多い場合は班長→副班長→記録→発表→配布の順に優先します。</p>
+      <div class="choice-set"><label><input type="checkbox" data-role-choice value="班長" checked onchange="setRoleChoices()">班長</label><label><input type="checkbox" data-role-choice value="副班長" onchange="setRoleChoices()">副班長</label><label><input type="checkbox" data-role-choice value="記録" onchange="setRoleChoices()">記録</label><label><input type="checkbox" data-role-choice value="発表" onchange="setRoleChoices()">発表</label><label><input type="checkbox" data-role-choice value="配布" onchange="setRoleChoices()">配布</label></div>
+      <div class="btn-group" style="margin-top:10px"><button class="btn primary" id="assign-roles" onclick="assignGroupRoles()" disabled>役割を割り当て／再抽選</button><button class="btn" id="clear-roles" onclick="clearGroupRoles()" disabled>役割を解除</button></div><p class="teacher-note" id="role-status" role="status"></p></details>
+      <div class="sep"></div><button class="btn" id="remember-history" onclick="rememberGroups()" disabled>この班分けを前回の記録にする</button><p id="history-message" class="teacher-note" role="status"></p></div>
     <div class="groups-grid" id="groups-grid">
       <div class="empty"><span class="empty-icon">🗂</span>グループを生成してください</div>
     </div>
@@ -398,10 +648,20 @@ input:checked+.slider:before{transform:translateX(16px)}
 
   <!-- ④ 発表演出 -->
   <div id="tab-reveal" class="section">
+    <div class="card reveal-settings"><div class="card-title">発表演出を選ぶ</div>
+      <p class="teacher-note">班分けの結果は変わりません。見せ方だけを選べます。</p>
+      <div class="reveal-mode-grid" role="group" aria-label="発表演出"><button type="button" class="reveal-mode-card" data-reveal-mode="stage" aria-pressed="true" onclick="setRevealMode('stage')"><span class="mode-preview preview-stage" aria-hidden="true"><span>✦</span></span><strong>スポットライト</strong><small>光に包まれて登場</small></button>
+<button type="button" class="reveal-mode-card" data-reveal-mode="roulette" aria-pressed="false" onclick="setRevealMode('roulette')"><span class="mode-preview preview-roulette" aria-hidden="true"><span>◉</span></span><strong>ルーレット</strong><small>回転するホイールで発表</small></button>
+<button type="button" class="reveal-mode-card" data-reveal-mode="treasure" aria-pressed="false" onclick="setRevealMode('treasure')"><span class="mode-preview preview-treasure" aria-hidden="true"><span>▣</span></span><strong>宝箱オープン</strong><small>宝箱からチームが登場</small></button>
+<button type="button" class="reveal-mode-card" data-reveal-mode="festival" aria-pressed="false" onclick="setRevealMode('festival')"><span class="mode-preview preview-festival" aria-hidden="true"><span>✶</span></span><strong>フェスティバル</strong><small>豪華な紙吹雪でお祝い</small></button>
+<button type="button" class="reveal-mode-card" data-reveal-mode="simple" aria-pressed="false" onclick="setRevealMode('simple')"><span class="mode-preview preview-simple" aria-hidden="true"><span>▤</span></span><strong>シンプル</strong><small>動き・音なしで即表示</small></button></div>
+      <div class="reveal-options"><label class="setting-check"><input type="checkbox" id="calm-mode" onchange="setCalm()"> 動きを控える</label><label class="setting-check"><input type="checkbox" id="reveal-sound" onchange="onRevealSoundChanged()"> 効果音（初期設定オフ）</label><span class="teacher-note" id="reveal-mode-label" role="status"></span></div>
+      <p class="teacher-note">点滅の強い演出は使いません。端末の「視覚効果を減らす」設定が有効な場合は即表示・無音になります。</p>
+    </div>
     <div class="toolbar" style="margin-bottom:14px">
       <button class="btn primary" onclick="startReveal()" style="background:#534AB7;border-color:#534AB7">▶ 演出スタート</button>
-      <button class="btn" onclick="regenerate();startReveal()">🔀 再シャッフルして演出</button>
-      <span id="reveal-hint" style="font-size:12px;color:var(--text2);margin-left:4px"></span>
+      <button class="btn" onclick="if(regenerate())startReveal()">🔀 再シャッフルして演出</button>
+      <button class="btn" onclick="toggleStageFull()">全画面</button><button class="btn" onclick="replayReveal()">現在の班を再演出</button><span id="reveal-hint" style="font-size:12px;color:var(--text2);margin-left:4px"></span>
     </div>
     <div class="stage-wrap" id="stage">
       <div class="stage-idle" id="stage-idle">
@@ -410,6 +670,7 @@ input:checked+.slider:before{transform:translateX(16px)}
       </div>
       <canvas id="confetti-canvas"></canvas>
       <div class="spotlight" id="spotlight" style="display:none"></div>
+      <div class="reveal-intro" id="reveal-intro"><span class="intro-counter" id="intro-number"></span><button type="button" class="stage-close intro-close" onclick="closeReveal()">✕ 閉じる</button><div class="intro-art" aria-hidden="true"><div class="wheel-pointer"></div><div class="intro-visual" id="intro-visual"></div><div class="chest-base"></div><div class="chest-lid"></div></div><div class="intro-title" id="intro-title"></div><button class="nav-btn intro-skip" id="intro-skip" onclick="finishRevealIntro(true)">すぐに結果を表示 →</button></div>
       <div class="reveal-screen" id="reveal-screen">
         <div class="color-bar" id="color-bar"></div>
         <div class="top-bar">
@@ -429,14 +690,14 @@ input:checked+.slider:before{transform:translateX(16px)}
       <div class="finale-screen" id="finale-screen">
         <div class="finale-title">🎉 完了！</div>
         <div class="finale-sub" id="finale-sub"></div>
-        <button class="finale-btn" onclick="closeReveal()">✓ 結果を確認</button>
+        <button class="finale-btn" id="finale-close" onclick="closeReveal()">✓ 結果を確認</button>
       </div>
     </div>
   </div>
 
   <!-- ⑤ 出力 -->
   <div id="tab-export" class="section">
-    <div class="export-tabs">
+    <div class="card"><label class="setting-check"><input type="checkbox" id="role-export" onchange="invalidateOutputs()"> 班長・係も出力する</label><p class="teacher-note">欠席者・条件・前回の記録は出力しません。</p></div><div class="export-tabs">
       <button class="export-tab active" onclick="switchExport('pdf')">📄 PDF</button>
       <button class="export-tab" onclick="switchExport('excel')">📊 Excel (.xlsx)</button>
       <button class="export-tab" onclick="switchExport('csv')">📋 スプレッドシート (.csv)</button>
@@ -445,7 +706,7 @@ input:checked+.slider:before{transform:translateX(16px)}
     <!-- PDF パネル -->
     <div id="ep-pdf" class="export-panel active">
       <div class="card">
-        <div class="card-title">PDF出力設定</div>
+        <div class="card-title">PDF・印刷設定</div><p style="margin-bottom:12px;color:var(--text2)">ブラウザーの印刷画面で「PDFに保存」を選ぶと、日本語名簿を端末のフォントで出力できます。</p><div class="row" style="margin-bottom:12px"><div class="col"><label class="lbl" for="paper-size">用紙</label><select id="paper-size"><option value="A4">A4</option><option value="A3">A3</option></select></div><div class="col"><label class="lbl" for="paper-orientation">向き</label><select id="paper-orientation"><option value="portrait">たて</option><option value="landscape">よこ</option></select></div></div>
         <div class="pdf-grid">
           <div>
             <label class="lbl">タイトル</label>
@@ -464,7 +725,7 @@ input:checked+.slider:before{transform:translateX(16px)}
             </select>
           </div>
           <div>
-            <label class="lbl">カラーテーマ</label>
+            <label class="lbl" for="paper-ink">印刷色</label><select id="paper-ink"><option value="color">カラー</option><option value="mono">白黒</option></select><label class="lbl">カラーテーマ</label>
             <div class="color-pick" id="color-pick">
               <div class="color-opt selected" style="background:#185FA5" data-key="blue" onclick="selectColor(this)" title="ブルー"></div>
               <div class="color-opt" style="background:#0F6E56" data-key="teal" onclick="selectColor(this)" title="グリーン"></div>
@@ -478,13 +739,13 @@ input:checked+.slider:before{transform:translateX(16px)}
             <label class="lbl">性別列の表示</label>
             <select id="pdf-gender">
               <option value="show">表示する（設定済みのみ）</option>
-              <option value="hide">表示しない</option>
+              <option value="hide" selected>表示しない</option>
             </select>
           </div>
         </div>
         <div class="sep"></div>
         <div class="btn-group">
-          <button class="btn primary" onclick="downloadPDF()">📥 PDFをダウンロード</button>
+          <button class="btn primary" onclick="downloadPDF()">📥 PDFとして保存（印刷画面）</button>
           <button class="btn" onclick="printGroups()">🖨 印刷</button>
         </div>
         <div id="pdf-status" style="margin-top:12px;font-size:13px;color:var(--text2);display:none"></div>
@@ -515,7 +776,7 @@ input:checked+.slider:before{transform:translateX(16px)}
             <label class="lbl">性別列</label>
             <select id="xl-gender">
               <option value="show">含める</option>
-              <option value="hide">含めない</option>
+              <option value="hide" selected>含めない</option>
             </select>
           </div>
         </div>
@@ -545,7 +806,7 @@ input:checked+.slider:before{transform:translateX(16px)}
             <label class="lbl">性別列</label>
             <select id="csv-gender">
               <option value="show">含める</option>
-              <option value="hide">含めない</option>
+              <option value="hide" selected>含めない</option>
             </select>
           </div>
           <div>
@@ -566,8 +827,145 @@ input:checked+.slider:before{transform:translateX(16px)}
       </div>
     </div>
   </div>
+
+  <div id="tab-seats" class="section">
+    <div class="card">
+      <div class="card-title">教室の座席表</div>
+      <p class="teacher-note">名簿の出席者を使用します。児童が黒板を見た向きで、上が前方・左が教室の左です。班分けとは別に作成できます。</p>
+      <div class="btn-group"><button class="btn" onclick="setSeatDimensions(6,6)">6行 × 6列</button><button class="btn" onclick="setSeatDimensions(7,5)">7行 × 5列</button><button class="btn" onclick="setSeatDimensions(6,7)">6行 × 7列</button><button class="btn" onclick="setSeatDimensions(5,8)">5行 × 8列</button></div>
+      <div class="row" style="margin-top:12px"><div class="col"><label class="lbl" for="seat-rows">前後の行数</label><input id="seat-rows" type="number" value="6" min="1" max="12" step="1" onchange="readSeatDimensions()"></div><div class="col"><label class="lbl" for="seat-cols">左右の列数</label><input id="seat-cols" type="number" value="6" min="1" max="12" step="1" onchange="readSeatDimensions()"></div></div>
+      <div id="seat-capacity" role="status" class="hint-box"></div>
+      <div class="sep"></div><p class="lbl">並べ方</p><div class="choice-set" role="group" aria-label="座席の並べ方">
+        <label><input type="radio" id="seat-order-random" name="seat-order" checked data-order="random" onchange="setSeatOrder('random')">ランダム</label>
+        <label><input type="radio" name="seat-order" data-order="seq" onchange="setSeatOrder('seq')">名簿順</label>
+        <label><input type="radio" name="seat-order" data-order="group" onchange="setSeatOrder('group')">班ごとに近く</label>
+      </div><p class="teacher-note">班ごとに近く：現在の班分けから順に配置します。固定席や位置指定を優先するため隣接は保証しません。班分けの同班・別班条件は座席自体の距離条件ではありません。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">座席の指定（先生専用・任意）</div>
+      <details><summary>固定席・前方／後方の指定 <span id="seat-condition-count"></span></summary>
+        <label class="lbl" for="seat-person-search">児童名・名簿番号で絞り込み</label><input type="text" id="seat-person-search" autocomplete="off" placeholder="検索" oninput="renderSeatPeople()">
+        <div class="rule-pool" id="seat-person-pool"></div><p class="teacher-note" id="seat-person-current" role="status"></p>
+        <div class="choice-set"><button class="btn" data-seat-zone="front" onclick="setSeatZone('front')">前方にする</button><button class="btn" data-seat-zone="back" onclick="setSeatZone('back')">後方にする</button><button class="btn" data-seat-zone="any" onclick="setSeatZone('any')">位置指定なし</button><button class="btn" id="seat-unfix" onclick="removeSeatFixed()">固定席を解除</button></div>
+        <p class="teacher-note">前方・後方は教室の前後それぞれ約3分の1です。固定席は児童を選んで下の「固定席」モードで指定。欠席者の指定は停止し、その席は他の児童が使用できます。復帰時は再生成してください。</p><div id="seat-condition-list"></div>
+      </details>
+      <div class="sep"></div><button class="btn" onclick="clearSeatConditions()">座席条件を全解除</button>
+    </div>
+    <div class="card">
+      <div class="card-title">教室レイアウト</div>
+      <div class="choice-set" role="group" aria-label="座席操作モード">
+        <label><input type="radio" name="seat-mode" id="seat-mode-swap" checked onchange="setSeatMode('swap')">入れ替え</label>
+        <label><input type="radio" name="seat-mode" onchange="setSeatMode('block')">使わない席</label>
+        <label><input type="radio" name="seat-mode" onchange="setSeatMode('fixed')">固定席</label>
+      </div><p id="seat-mode-hint" class="teacher-note"></p>
+      <div class="seat-scroll"><div class="seat-board">黒板・教卓</div><div class="seat-grid" id="seat-grid" aria-label="座席配置"></div></div>
+      <p class="teacher-note" id="seat-status" role="status" aria-live="polite"></p>
+      <div class="btn-group"><button class="btn primary" id="seat-generate" onclick="generateSeats()">座席表を生成／再抽選</button><button class="btn" id="seat-undo" onclick="undoSeatSwap()" disabled>↶ 交換を戻す</button></div>
+      <div class="sep"></div><div class="btn-group"><button class="btn" id="seat-project" onclick="projectSeats()" disabled>児童向け座席表を表示</button><button class="btn" id="seat-print" onclick="printSeats()" disabled>印刷・PDF保存</button><button class="btn" id="seat-csv" onclick="downloadSeatsCSV()" disabled>CSV保存</button></div>
+      <div class="choice-set" style="margin-top:10px" role="group" aria-label="座席表の印刷サイズ"><label><input type="radio" name="seat-paper" checked>A4横</label><label><input type="radio" name="seat-paper" id="seat-paper-a3">A3横</label></div>
+      <p class="teacher-note">児童向け表示・出力には固定理由、前方後方の指定、性別、欠席者名、班分け条件を載せません。</p>
+    </div>
+  </div>
+  <dialog id="seat-project-dialog" aria-label="児童向け座席表"><div class="seat-project-head"><h2>座席表</h2><button class="btn" onclick="document.getElementById('seat-project-dialog').close()">閉じる</button></div><div class="seat-project-content" id="seat-project-content"></div></dialog>
+
+  <div id="tab-duties" class="section">
+    <div class="card">
+      <div class="card-title">係・当番ローテーション</div>
+      <p class="teacher-note">過去の担当回数をもとに、次の当番を編成します。履歴は用途別に、この画面を開いている間だけ保持します。</p>
+      <div class="choice-set" role="group" aria-label="用途">
+        <button class="btn" data-duty-preset="daily" onclick="setDutyPreset('daily')">日直</button>
+        <button class="btn" data-duty-preset="duty" onclick="setDutyPreset('duty')">班の係・当番</button>
+        <button class="btn" data-duty-preset="clean" onclick="setDutyPreset('clean')">清掃当番</button>
+        <button class="btn" data-duty-preset="custom" onclick="setDutyPreset('custom')">自由設定</button>
+      </div>
+      <p class="teacher-note">現在の用途：<strong id="duty-category"></strong></p>
+      <div class="choice-set" role="group" aria-label="割り当て範囲">
+        <label><input type="radio" name="duty-scope" id="duty-scope-class" checked onchange="setDutyScope('class')">学級全体から</label>
+        <label><input type="radio" name="duty-scope" id="duty-scope-groups" onchange="setDutyScope('groups')">各班から</label>
+      </div>
+      <p class="teacher-note">各班から選ぶ場合は、出席者で班分けを生成してから利用してください。用途ごとに担当回数を集計します。担当名を変更すると別の担当名として集計されます。</p>
+      <div class="sep"></div><div class="card-title">担当の種類と人数</div><div id="duty-task-list"></div>
+      <button class="btn" id="duty-add-task" onclick="addDutyTask()">＋ 担当を追加</button>
+      <div id="duty-capacity" class="hint-box" role="status"></div>
+      <p class="teacher-note">一度の当番で1人1役まで。担当回数の少ない児童、同じ役割の回数が少ない児童、前回の担当ではない児童を順に優先します。班の構成や欠席によって偏りが残ることがあります。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">次の当番</div>
+      <div class="duty-stat-grid"><div class="stat"><div class="v" id="duty-rounds">0回</div><div class="l">この用途の確定回数</div></div><div class="stat"><div class="v" id="duty-spread">—</div><div class="l">出席者の担当回数差</div></div></div>
+      <div class="btn-group"><button class="btn primary" id="duty-generate" onclick="makeDutyDraft()">次の当番案を作る</button><button class="btn" id="duty-confirm" onclick="confirmDutyDraft()" disabled>確定して履歴に追加</button><button class="btn" id="duty-discard" onclick="discardDutyDraft()" disabled>案を破棄</button></div>
+      <p id="duty-status" class="teacher-note" role="status" aria-live="polite"></p><h3 id="duty-result-state" class="duty-result-state">当番案は未生成</h3><div id="duty-result"></div>
+      <div class="sep"></div><div class="btn-group"><button class="btn" id="duty-project" onclick="projectDuty()" disabled>児童向け表示</button><button class="btn" id="duty-print" onclick="printDuty()" disabled>印刷・PDF保存</button><button class="btn" id="duty-csv" onclick="downloadDutyCSV()" disabled>CSV保存</button></div>
+      <p class="teacher-note">確定済みの当番だけ表示・出力できます。児童向け画面に担当回数や履歴は表示しません。</p>
+    </div>
+    <div class="card"><div class="card-title">担当回数（先生専用）</div><details><summary>児童ごとの担当回数を確認</summary><p id="duty-history-description" class="teacher-note"></p><div class="duty-table-scroll"><table class="duty-count-table"><thead><tr><th>児童</th><th>合計</th><th>担当別</th><th>前回</th></tr></thead><tbody id="duty-count-body"></tbody></table></div></details>
+      <p id="duty-history-total" class="teacher-note"></p><div class="btn-group"><button class="btn" id="duty-undo" onclick="undoDutyRound()" disabled>直前の確定を取り消す</button><button class="btn" id="duty-clear-history" onclick="clearDutyHistory()" disabled>全用途の履歴を消去</button></div><p class="teacher-note">履歴は最大100回、再読み込みで消去します。名簿から削除した児童の履歴も削除します。</p>
+    </div>
+  </div>
+  <dialog id="duty-project-dialog" aria-label="児童向け当番一覧"><div class="seat-project-head"><h2>当番一覧</h2><button class="btn" onclick="document.getElementById('duty-project-dialog').close()">閉じる</button></div><div id="duty-project-content"></div></dialog>
+
+  <div id="tab-cleaning" class="section">
+    <div class="card">
+      <div class="card-title">清掃班を登録</div>
+      <p class="teacher-note">班分けの結果を固定の清掃班として登録します。別の授業で班分けをやり直しても、清掃班は変わりません。長期計画のため全員が所属する班を登録してください。</p>
+      <div class="btn-group"><button class="btn primary" id="clean-capture" onclick="captureCleaningTeams()" disabled>現在の班分けから清掃班を登録</button><button class="btn" onclick="switchTab('settings')">班分け設定へ</button><button class="btn" id="clean-reset-teams" onclick="resetCleaningTeams()" disabled>清掃班を消去</button></div>
+      <p class="hint-box" id="clean-team-summary"></p><p class="teacher-note" id="clean-missing" role="status"></p>
+      <details><summary>先生専用：清掃班のメンバー・出欠</summary><div id="clean-team-list" class="duty-cards"></div><p class="teacher-note">欠席しても登録班・週の担当場所は変えません。現在の出欠は今日の確認用です。人数不足時の臨時対応は先生が判断してください。</p></details>
+    </div>
+    <div class="card">
+      <div class="card-title">清掃場所・担当班数</div>
+      <p class="teacher-note">場所ごとに必要な班数を指定します。担当枠の合計を清掃班数と一致させてください。同じ場所を複数班で担当できます。</p>
+      <div id="clean-place-list"></div><button class="btn" id="clean-add-place" onclick="addCleanPlace()" disabled>＋ 清掃場所を追加</button>
+      <p class="hint-box" id="clean-capacity" role="status"></p>
+      <p class="teacher-note">場所は最大12種類。確定済み履歴では場所の識別IDを保持するため、名前を変更しても同じ場所として集計します。履歴のある場所の削除は履歴消去後に行ってください。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">週ごとの清掃計画</div>
+      <div class="duty-stat-grid"><div class="stat"><div class="v" id="clean-next">第1週</div><div class="l">次回の開始週</div></div><div class="stat"><div class="v" id="clean-history-total">確定済み 0 / 100週</div><div class="l">セッション履歴</div></div></div>
+      <label class="lbl" for="clean-weeks">何週分を作成するか（1〜12週）</label><div class="btn-group" style="margin-bottom:8px"><button class="btn" onclick="document.getElementById('clean-weeks').value=1;changeCleanWeeks(1)">1週</button><button class="btn" onclick="document.getElementById('clean-weeks').value=4;changeCleanWeeks(4)">4週</button><button class="btn" onclick="document.getElementById('clean-weeks').value=8;changeCleanWeeks(8)">8週</button><button class="btn" onclick="document.getElementById('clean-weeks').value=12;changeCleanWeeks(12)">12週</button></div><input type="number" id="clean-weeks" value="4" min="1" max="12" step="1" oninput="changeCleanWeeks(this.value)">
+      <p class="teacher-note">場所ごとの過去担当回数と必要班数を考慮し、偏りと連続担当を可能な範囲で減らします。将来の出欠を予測するものではありません。</p>
+      <div class="btn-group"><button class="btn primary" id="clean-generate" onclick="cleanMakeDraft()" disabled>清掃計画案を作る／再作成</button><button class="btn" id="clean-confirm" onclick="cleanConfirm()" disabled>計画を確定</button><button class="btn" id="clean-discard" onclick="cleanDiscard()" disabled>案を破棄</button></div>
+      <p class="teacher-note" id="clean-status" role="status" aria-live="polite"></p><h3 class="duty-result-state" id="clean-result-state">計画は未生成</h3><div id="clean-result" class="duty-table-scroll"></div>
+      <div class="sep"></div><div class="btn-group"><button class="btn" id="clean-project" onclick="projectCleaning()" disabled>児童向け表示</button><button class="btn" id="clean-print" onclick="printCleaning()" disabled>印刷・PDF保存</button><button class="btn" id="clean-csv" onclick="downloadCleaningCSV()" disabled>CSV保存</button></div>
+      <p class="teacher-note">確定した計画だけ出力します。出力内容は清掃班名と場所のみ（児童名・欠席・履歴の回数は含みません）。6週以下はA4横、7週以上はA3横の印刷設定です。</p>
+    </div>
+    <div class="card"><div class="card-title">先生専用：清掃場所の担当回数</div><details><summary>班ごとの場所別担当回数</summary><div id="clean-counts" class="duty-table-scroll"></div></details><div class="btn-group"><button class="btn" id="clean-undo" onclick="cleanUndo()" disabled>直前の確定計画を取り消す</button><button class="btn" id="clean-forget" onclick="cleanForget()" disabled>全履歴を消去</button></div><p class="teacher-note">履歴は最大100週。同じ画面を開いている間だけ保持します。再読み込み・名簿全消去・清掃班の再登録で消去されます。</p></div>
+  </div>
+  <dialog id="clean-project-dialog" aria-label="児童向け清掃計画"><div class="seat-project-head"><h2>清掃場所ローテーション</h2><button class="btn" onclick="document.getElementById('clean-project-dialog').close()">閉じる</button></div><div class="duty-table-scroll" id="clean-project-content"></div></dialog>
+
+  <div id="tab-backup" class="section">
+    <div class="card">
+      <div class="card-title">保存・復元（先生専用）</div>
+      <p class="teacher-note">学校で認められた端末・保管先でのみ利用してください。個人情報を含むため自動保存はしません。必要な時だけパスワードで暗号化したファイルを作成します。</p>
+      <p class="hint-box" id="backup-summary"></p><p class="teacher-note" id="backup-support"></p>
+      <details><summary>バックアップに含まれる内容</summary><p class="teacher-note">名簿・出欠・班分け条件と結果・前回の班・役割・座席表と位置指定・当番の確定履歴・清掃班と確定計画。未確定の当番案・清掃案、交換の取り消し状態、印刷タイトルなど一時的な表示設定は含みません。復元時には現在のデータが置き換わります。</p></details>
+      <div class="backup-warning"><strong>パスワードを忘れると復元できません。</strong><p>推測されにくい長いパスワードを使用し、バックアップファイルとは別に学校のルールに従って管理してください。</p></div>
+      <p class="teacher-note">アプリは暗号化ファイルを端末にダウンロードするのみで、クラウド同期・自動保存は行いません。Excelライブラリは同一サイトから読み込む構成です。実児童データで使う前に校内規程と配信環境を確認してください。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">暗号化して保存</div>
+      <div class="row"><div class="col"><label class="lbl" for="backup-password">パスワード（12文字以上）</label><input id="backup-password" type="password" autocomplete="new-password" maxlength="256" spellcheck="false"></div><div class="col"><label class="lbl" for="backup-confirm-password">確認用パスワード</label><input id="backup-confirm-password" type="password" autocomplete="new-password" maxlength="256" spellcheck="false"></div></div>
+      <button class="btn primary" id="backup-save" onclick="saveGroupingBackup()" disabled>暗号化ファイルを保存</button>
+      <p class="teacher-note">保存データはAES-256-GCMで暗号化し、パスワードからPBKDF2-SHA256で鍵を導出します。暗号化されるのはこのバックアップだけです。通常のPDF・CSV・Excel出力にはパスワードは付きません。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">バックアップを復元</div>
+      <label class="lbl" for="backup-file">暗号化バックアップファイル</label><input id="backup-file" type="file" accept=".grouping-backup,application/json">
+      <label class="lbl" for="backup-restore-password" style="margin-top:12px">保存時のパスワード</label><input id="backup-restore-password" type="password" autocomplete="off" maxlength="256" spellcheck="false">
+      <button class="btn primary" id="backup-open" onclick="restoreGroupingBackup()" disabled>検証して復元する</button>
+      <p class="teacher-note">パスワードが違う場合、ファイルが破損している場合、形式や内容が不正な場合は復元を中止します。検証後に置き換えの確認を行います。</p>
+    </div>
+    <p id="backup-status" class="hint-box" role="status" aria-live="polite"></p>
+  </div>
 </div>
 
+<div id="paper-output" aria-hidden="true"></div><style id="paper-page-style"></style>
+<script src="./seats-ui.js"></script>
+<script src="./duties-ui.js"></script>
+<script src="./cleaning-ui.js"></script>
+<script src="./backup-core.js"></script>
+<script src="./backup-ui.js"></script>
+<script src="./dashboard.js"></script>
+<script src="./reveal-effects.js"></script>
 <script>
 // ═══ CONSTANTS ═══
 const SAMPLE_NAMES=['山田太郎','鈴木花子','田中一郎','佐藤美咲','伊藤健二','渡辺由美','中村翔太','小林奈々','加藤大輔','吉田理恵','山口誠','松本優子','井上浩二','木村沙織','林謙一','斎藤実桜','清水義雄','山本千夏','森田勇気','池田真由','橋本拓也','石川光','宮本玲奈','坂本明','尾田恵美','杉山隆一','内田菜摘','前田大輝','長谷川瞳','藤田聡','岡田朱音','西村哲','安田彩香','高橋葵'];
@@ -587,15 +985,57 @@ let revealIdx = 0;
 let confettiAnim = null;
 let confettiParticles = [];
 let selectedColor = 'blue';
+let pickedMember=null, lastSwap=null, fileEpoch=0;
+let pairRules=[],pairPicks=[],previousGroups=[],roleAssignments=new Map(),lastRoleAssignments=null;let nextId=1;const eligible=()=>activeRoster(persons);
+const $=id=>document.getElementById(id);
+function rosterLabel(p){return (persons.indexOf(p)+1)+'　'+p.name}
+function clearDerived(){roleAssignments=new Map();lastRoleAssignments=null;$('role-status').textContent='';}
+function clearPrivateState(){resetRevealPreferences();backupClearSecrets();resetSeatPrivate();dutyClearPrivate();cleanClearPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
+function invalidateOutputs(){$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'}}
+function renderHistory(){const prior=previousGroups.flat().length;$('history-state').textContent=prior?'前回の記録：'+prior+'名・'+previousGroups.length+'班（この画面のメモリのみ）':'前回の班分けは未記録';$('forget-history').disabled=!prior;$('avoid-repeat').disabled=!prior;if(!prior)$('avoid-repeat').checked=false;}
+function rememberGroups(){if(!groups.length)return;previousGroups=groups.map(g=>g.slice());renderHistory();$('history-message').textContent='現在の班分けを前回の記録として保持しました。次の生成から利用できます。';}
+function forgetHistory(){previousGroups=[];renderHistory();$('history-message').textContent='前回の記録を消去しました。';renderGroups()}
+function toggleAbsence(i){persons[i].absent=!persons[i].absent;renderNames();$('attendance-'+i)?.focus()}
+function allPresent(){if(!persons.some(p=>p.absent))return;persons.forEach(p=>p.absent=false);renderNames()}
+function selectedPairKind(){return $('pair-kind-same').checked?'same':'apart'}
+function renderRules(){const pool=$('rule-pool'),list=$('rule-list'),query=$('rule-search').value.trim().toLocaleLowerCase();pairPicks=pairPicks.filter(p=>persons.includes(p));pool.textContent='';list.textContent='';persons.filter(p=>!query||rosterLabel(p).toLocaleLowerCase().includes(query)).forEach(p=>{const btn=document.createElement('button');btn.type='button';btn.className='btn rule-person';btn.id='rule-person-'+p.id;btn.textContent=rosterLabel(p)+(p.absent?'（欠席）':'');btn.setAttribute('aria-pressed',String(pairPicks.includes(p)));btn.onclick=()=>{if(pairPicks.includes(p))pairPicks=pairPicks.filter(x=>x!==p);else if(pairPicks.length<2)pairPicks.push(p);else pairPicks=[pairPicks[1],p];renderRules();$('rule-person-'+p.id)?.focus()};pool.append(btn)});$('pair-picked').textContent=pairPicks.length?pairPicks.map(rosterLabel).join(' ＋ '):'名簿から2人選んでください';$('add-rule').disabled=pairPicks.length!==2;const active=activeRules(eligible(),pairRules).length;$('rule-count').textContent=pairRules.length+'件（有効 '+active+'件／欠席で一時停止 '+(pairRules.length-active)+'件）';pairRules.forEach((r,i)=>{const line=document.createElement('div');line.className='rule-line';const text=document.createElement('span');text.textContent=rosterLabel(r.a)+' ／ '+rosterLabel(r.b)+'：'+(r.kind==='same'?'同じ班':'別の班')+(r.a.absent||r.b.absent?'（欠席で一時停止）':'');const btn=document.createElement('button');btn.type='button';btn.className='btn sm';btn.textContent='削除';btn.setAttribute('aria-label',text.textContent+' を削除');btn.onclick=()=>{pairRules.splice(i,1);invalidate();renderRules();updatePreview()};line.append(text,btn);list.append(line)});renderHistory()}
+function addRule(){if(pairPicks.length!==2)return;const [a,b]=pairPicks,kind=selectedPairKind();if(pairRules.some(r=>(r.a===a&&r.b===b||r.a===b&&r.b===a)&&r.kind===kind)){$('rule-status').textContent='同じ条件が登録されています。';return}if(pairRules.length>=200){$('rule-status').textContent='条件は200件までです。';return}pairRules.push({a,b,kind});pairPicks=[];invalidate();renderRules();updatePreview();$('rule-status').textContent='条件を追加しました。人数や他の条件との矛盾は生成時に検査します。'}
+function clearRules(){if(pairRules.length&&!confirm('すべての班分け条件を消去しますか？'))return;pairRules=[];pairPicks=[];invalidate();renderRules();updatePreview();$('rule-status').textContent='条件を消去しました。'}
+function roleLabel(p){return roleAssignments.get(p)||''}
+function chosenRoles(){return [...document.querySelectorAll('[data-role-choice]:checked')].map(x=>x.value)}
+function assignGroupRoles(){if(!groups.length)return;const chosen=chosenRoles();if(!chosen.length){$('role-status').textContent='役割を1つ以上選択してください。';return}roleAssignments=assignRoles(groups,chosen);lastSwap=null;lastRoleAssignments=null;invalidateOutputs();renderGroups();$('role-status').textContent='役割を割り当てました。人数が少ない班では、表示順に割り当て、余った役割は空欄です。'}
+function clearGroupRoles(){clearDerived();lastSwap=null;invalidateOutputs();renderGroups();$('role-status').textContent='役割を解除しました。'}
+function roleSuffix(p){return roleLabel(p)?'（'+roleLabel(p)+'）':''}
+function setRoleChoices(){clearDerived();lastSwap=null;invalidateOutputs();renderGroups()}
+function notice(message){const el=$('roster-notice');el.hidden=!message;el.textContent=message||''}
+function resetStage(){ cancelRevealEffect(); $('reveal-screen').classList.remove('active');$('finale-screen').classList.remove('active');$('spotlight').style.display='none';$('stage-idle').style.display='block';$('rv-members').textContent='';$('rv-title').textContent='—';$('rv-count').textContent='';$('finale-sub').textContent='';stopConfetti();}
+function invalidate(){groups=[];seatGroupsChanged();dutyGroupsChanged();pickedMember=null;lastSwap=null;clearDerived();$('generation-status').textContent='';resetStage();$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'};renderGroups();refreshTabs()}
+function refreshTabs(){refreshWorkspaceNavigation()}
+function appendRoster(list){if(!list.length){notice('名前が見つかりませんでした。名簿の列や見出しを確認してください。');return false}if(persons.length+list.length>500){notice('一度に扱える名簿は500人までです。現在の名簿は変更していません。');return false}persons.push(...list.map(p=>({...p,id:nextId++,absent:false})));renderNames();return true}
+function getPlan(){return planSizes(eligible().length,$('method').value,Number($('param').value),$('remainder-mode').value,Number($('min-size').value))}
+function setCalm(){document.body.classList.toggle('calm',$('calm-mode').checked);syncRevealAccessibility()}
+async function toggleStageFull(){try{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen();else alert('この端末では全画面に対応していません。')}catch{alert('全画面に切り替えられませんでした。')}}
+function cancelSwap(){pickedMember=null;renderGroups()}
+function swapMembers(a,b){const x=groups[a[0]],y=groups[b[0]];[x[a[1]],y[b[1]]]=[y[b[1]],x[a[1]]];invalidateOutputs()}
+function pickMember(gi,pi){const next=[gi,pi];if(!pickedMember){pickedMember=next;renderGroups();return}if(pickedMember[0]===gi){pickedMember=pickedMember[1]===pi?null:next;renderGroups();return}const pair=[pickedMember,next];swapMembers(...pair);if(ruleViolations(groups,pairRules).length){swapMembers(...pair);pickedMember=null;renderGroups();$('result-edit-help').textContent='指定した班分け条件に反するため交換できません。';return}lastSwap=pair;seatGroupsChanged();dutyGroupsChanged();lastRoleAssignments=new Map(roleAssignments);roleAssignments=new Map();pickedMember=null;renderGroups();if(lastRoleAssignments.size)$('role-status').textContent='メンバー変更に伴い役割を解除しました。必要に応じて再割り当てしてください。'}
+function undoSwap(){if(lastSwap){swapMembers(...lastSwap);seatGroupsChanged();dutyGroupsChanged();roleAssignments=lastRoleAssignments||new Map();lastRoleAssignments=null;lastSwap=null;pickedMember=null;renderGroups();$('role-status').textContent='直前の入れ替えを戻しました。'}}
+
 
 // ═══ TABS ═══
 function switchTab(name) {
-  const tabs = ['input','settings','result','reveal','export'];
-  tabs.forEach((t, i) => {
-    document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
-    document.getElementById('tab-' + t).classList.toggle('active', t === name);
-  });
-  if (name === 'settings') { updateGenderSection(); updatePreview(); }
+  if(!NAV_SECTIONS.includes(name))return;
+  if(backupBusy&&name!=='backup'){backupStatus('保存・復元の処理中です。完了してから移動してください。');return;}
+  if(['result','reveal','export'].includes(name)&&!groups.length){name=persons.length?'settings':'input';}
+  if(name!=='reveal'){resetStage();if(document.fullscreenElement===$('stage'))document.exitFullscreen?.().catch(()=>{});}
+  const old=document.querySelector('.section.active')?.id;
+  NAV_SECTIONS.forEach(t=>$('tab-'+t).classList.toggle('active',t===name));
+  if(name==='settings'){updateGenderSection();renderRules();updatePreview();}
+  if(name==='seats')seatRender();
+  if(name==='duties')renderDuty();
+  if(name==='cleaning')renderCleaning();
+  if(name==='backup')backupUpdatePanel();else backupClearSecrets();
+  refreshTabs();
+  if(old!=='tab-'+name&&name==='home')$('home-heading').focus({preventScroll:true});
 }
 
 function switchExport(name) {
@@ -617,101 +1057,55 @@ function setMode(m) {
 
 // ═══ SAMPLE ═══
 function loadSample() {
-  persons = SAMPLE_NAMES.map((n, i) => ({ name: n, gender: SAMPLE_GENDERS[i] }));
+  if(persons.length&&!confirm('現在の名簿と履歴をサンプルで置き換えますか？'))return;
+  fileEpoch++; clearPrivateState();resetPrivateFields();nextId=1;persons = SAMPLE_NAMES.map((n, i) => ({ name: n, gender: SAMPLE_GENDERS[i],id:nextId++,absent:false }));
   renderNames();
 }
 
 // ═══ FILE INPUT ═══
-function handleFile(inp) {
-  const f = inp.files[0]; if (!f) return;
-  const ext = f.name.split('.').pop().toLowerCase();
-  if (ext === 'xlsx' || ext === 'xls') {
-    const reader = new FileReader();
-    reader.onload = e => parseExcelRoster(new Uint8Array(e.target.result));
-    reader.readAsArrayBuffer(f);
-  } else {
-    const reader = new FileReader();
-    reader.onload = e => parseTextRoster(e.target.result);
-    reader.readAsText(f, 'UTF-8');
-  }
-  inp.value = '';
+async function handleFile(inp){
+  const f=inp.files[0];if(!f)return;inp.value='';await readRosterFile(f);
 }
-
-function parseExcelRoster(buffer) {
-  try {
-    const wb = XLSX.read(buffer, { type: 'array' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-    if (!rows.length) return;
-    const header = rows[0].map(c => String(c || '').trim());
-    const nameIdx = header.findIndex(h => /名前|氏名|name/i.test(h));
-    const genderIdx = header.findIndex(h => /性別|gender/i.test(h));
-    const newPersons = [];
-    for (let i = 1; i < rows.length; i++) {
-      const row = rows[i];
-      const nameVal = nameIdx >= 0 ? row[nameIdx] : row[0];
-      const n = String(nameVal || '').trim().replace(/["'「」]/g, '');
-      if (!n || /^(氏名|名前|no\.?|番号|\d+)$/i.test(n)) continue;
-      let g = null;
-      if (genderIdx >= 0) {
-        const gv = String(row[genderIdx] || '').trim();
-        if (/^(m|男|male|boy)$/i.test(gv)) g = 'm';
-        else if (/^(f|女|female|girl)$/i.test(gv)) g = 'f';
-      }
-      newPersons.push({ name: n, gender: g });
-    }
-    persons = [...persons, ...newPersons].filter((p, i, a) => a.findIndex(q => q.name === p.name) === i);
-    renderNames();
-  } catch(e) { alert('Excelの読み込みに失敗しました: ' + e.message); }
+async function readRosterFile(f){
+  if(f.size>5*1024*1024){notice('5MB以下の名簿を選んでください。');return}
+  const epoch=++fileEpoch,ext=f.name.split('.').pop().toLowerCase();
+  try{
+    const buffer=await f.arrayBuffer();if(epoch!==fileEpoch)return;
+    if(ext==='xlsx'||ext==='xls')parseExcelRoster(new Uint8Array(buffer));
+    else if(ext==='csv'||ext==='txt'){
+      let value;try{const bytes=new Uint8Array(buffer);value=(bytes[0]===255&&bytes[1]===254)||(bytes[0]===254&&bytes[1]===255)?new TextDecoder(bytes[0]===255?'utf-16le':'utf-16be',{fatal:true}).decode(buffer):new TextDecoder('utf-8',{fatal:true}).decode(buffer)}catch{value=new TextDecoder('shift_jis',{fatal:true}).decode(buffer)}
+      parseTextRoster(value);
+    }else notice('CSV・Excel・TXTファイルを選んでください。');
+  }catch(e){notice('名簿を読み込めませんでした。ファイル形式・文字コード・区切りを確認してください。')}
 }
-
-function parseTextRoster(text) {
-  const lines = text.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
-  const parsed = [];
-  lines.forEach(line => {
-    line.split(/,|、|\t/).forEach(c => {
-      const n = c.trim().replace(/["'「」]/g, '');
-      if (n && !/^(氏名|名前|name|no\.?|番号|\d+)$/i.test(n)) parsed.push({ name: n, gender: null });
-    });
-  });
-  persons = [...persons, ...parsed].filter((p, i, a) => a.findIndex(q => q.name === p.name) === i);
-  renderNames();
+function parseExcelRoster(buffer){
+  if(typeof XLSX==='undefined'){notice('この配信にはExcelライブラリがありません。CSV・テキストをご利用ください。');return}
+  const wb=XLSX.read(buffer,{type:'array',sheetRows:502});
+  const ws=wb.Sheets[wb.SheetNames[0]];if(!ws){notice('シートが空です。');return}
+  if(ws['!fullref']&&XLSX.utils.decode_range(ws['!fullref']).e.r>=502){notice('Excelの先頭シートが502行を超えています。必要な名簿（500名まで）だけのシートにしてください。途中まで取り込まず、現在の名簿を保持します。');return}
+  appendRoster(rosterRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,blankrows:false}),true));
 }
-
-function parsePaste() {
-  const items = document.getElementById('paste-input').value.split(/[\r\n,、]+/).map(s => s.trim()).filter(Boolean);
-  const newP = items.map(n => ({ name: n, gender: null }));
-  persons = [...persons, ...newP].filter((p, i, a) => a.findIndex(q => q.name === p.name) === i);
-  renderNames();
-}
-
-function addManual() {
-  const inp = document.getElementById('manual-name');
-  const v = inp.value.trim();
-  if (v && !persons.find(p => p.name === v)) { persons.push({ name: v, gender: null }); renderNames(); }
-  inp.value = ''; inp.focus();
-}
-
-function clearNames() { persons = []; groups = []; renderNames(); }
-
-function removePerson(i) { persons.splice(i, 1); renderNames(); }
-
-function cycleGender(i) {
-  const cur = persons[i].gender;
-  persons[i].gender = cur === null ? 'm' : cur === 'm' ? 'f' : null;
-  renderNames();
-}
+function parseTextRoster(value){appendRoster(rosterRows(parseDelimited(value)))}
+function parsePaste(){const el=$('paste-input');try{if(appendRoster(rosterRows(parseDelimited(el.value))))el.value=''}catch(e){notice(e.message)}}
+function addManual(){const inp=$('manual-name'),v=inp.value.trim();if(v&&appendRoster([{name:v,gender:null}]))inp.value='';inp.focus()}
+function resetPrivateFields(){for(const id of ['paste-input','manual-name','file-input','rule-search','seat-person-search'])$(id).value='';$('teacher-gender').checked=false;$('role-export').checked=false;for(const [id,value] of [['prefix','グループ'],['pdf-title','グループ分け名簿'],['xl-title','グループ分け名簿'],['csv-title','グループ分け名簿'],['pdf-sub',''],['xl-sub','']])$(id).value=value;for(const id of ['pdf-gender','xl-gender','csv-gender'])syncBackupSelect(id,'hide');}
+function clearNames(){if(backupBusy)return;if(persons.length&&!confirm('名簿・班分け・座席・当番・清掃のデータをすべて消去しますか？ 保存済みのファイルは削除されません。'))return;fileEpoch++;persons=[];clearPrivateState();nextId=1;resetPrivateFields();renderNames();switchTab('home')}
+function removePerson(i){const removed=persons[i];persons.splice(i,1);pairRules=pairRules.filter(r=>r.a!==removed&&r.b!==removed);pairPicks=pairPicks.filter(p=>p!==removed);previousGroups=previousGroups.map(g=>g.filter(p=>p!==removed)).filter(g=>g.length);renderNames()}
+function cycleGender(i){const cur=persons[i].gender;persons[i].gender=cur===null?'m':cur==='m'?'f':null;renderNames();$('name-action-'+i)?.focus()}
 
 function renderNames() {
-  const panel = document.getElementById('names-panel');
-  if (!persons.length) { panel.style.display = 'none'; return; }
+  invalidate();seatRosterChanged();dutyRosterChanged();cleanRosterChanged();renderRules();renderHistory();
+  const panel = $('names-panel');
+  const duplicates=persons.length-new Set(persons.map(p=>p.name)).size;
+  notice(duplicates?('同じ名前の人が'+duplicates+'件あります。同姓同名は削除せずに全員を登録しています。不要な重複は個別に削除してください。'):'');
+  if (!persons.length) { panel.style.display = 'none'; $('names-preview').textContent='';$('stats-bar').textContent='';$('gender-stats-row').textContent='';updateGenderSection();updatePreview();return; }
   panel.style.display = 'block';
   const mc = persons.filter(p => p.gender === 'm').length;
   const fc = persons.filter(p => p.gender === 'f').length;
   const uc = persons.length - mc - fc;
   const statsBar = document.getElementById('stats-bar');
   statsBar.innerHTML = `
-    <div class="stat"><div class="v">${persons.length}</div><div class="l">名</div></div>
+    <div class="stat"><div class="v">${eligible().length}</div><div class="l">出席</div></div><div class="stat"><div class="v">${persons.length-eligible().length}</div><div class="l">欠席／全${persons.length}名</div></div>
     ${mc > 0 ? `<div class="stat male-stat"><div class="v">${mc}</div><div class="l">男</div></div>` : ''}
     ${fc > 0 ? `<div class="stat female-stat"><div class="v">${fc}</div><div class="l">女</div></div>` : ''}
     ${uc > 0 && (mc + fc > 0) ? `<div class="stat"><div class="v">${uc}</div><div class="l">未設定</div></div>` : ''}
@@ -724,30 +1118,10 @@ function renderNames() {
     const tag = p.gender === 'm' ? '男' : p.gender === 'f' ? '女' : '－';
     const tagOpacity = p.gender ? '.75' : '.35';
 
-    const chip = document.createElement('span');
-    chip.className = 'name-chip ' + cls;
-    chip.title = 'クリックで性別切り替え';
-    chip.style.cursor = 'pointer';
-
-    const label = document.createElement('span');
-    label.textContent = p.name;
-
-    const tagEl = document.createElement('span');
-    tagEl.textContent = ' ' + tag;
-    tagEl.style.cssText = 'font-size:10px;opacity:' + tagOpacity + ';margin-left:3px';
-
-    const delBtn = document.createElement('button');
-    delBtn.textContent = '✕';
-    delBtn.style.cssText = 'padding:0 4px;margin-left:4px;line-height:1;background:none;border:none;cursor:pointer;font-size:12px;color:#a8a7a4;font-family:inherit;flex-shrink:0';
-
-    chip.appendChild(label);
-    chip.appendChild(tagEl);
-    chip.appendChild(delBtn);
-
-    chip.addEventListener('click', () => { cycleGender(i); });
-    chip.onclick = () => { cycleGender(i); };
-    delBtn.addEventListener('click', function(e) { e.stopPropagation(); removePerson(i); });
-    delBtn.onclick = function(e) { e.stopPropagation(); removePerson(i); };
+    const chip=document.createElement('span');chip.className='name-chip '+cls+(p.absent?' absent':'');
+    const label=document.createElement('button');label.type='button';label.className='name-action';label.id='name-action-'+i;label.textContent=rosterLabel(p)+' ('+tag+')';label.setAttribute('aria-label',p.name+' 性別 '+(p.gender?tag:'未設定')+'。切り替え');label.addEventListener('click',()=>cycleGender(i));
+    const delBtn=document.createElement('button');delBtn.type='button';delBtn.className='delete-action';delBtn.textContent='×';delBtn.setAttribute('aria-label',p.name+' を削除');delBtn.addEventListener('click',()=>{removePerson(i);$('name-action-'+Math.min(i,persons.length-1))?.focus()});
+    const attendance=document.createElement('button');attendance.type='button';attendance.className='attendance-action';attendance.id='attendance-'+i;attendance.textContent=p.absent?'欠席':'出席';attendance.setAttribute('aria-label',rosterLabel(p)+' '+attendance.textContent+'。出欠を切り替え');attendance.setAttribute('aria-pressed',String(p.absent));attendance.onclick=()=>toggleAbsence(i);chip.append(label,attendance,delBtn);
 
     wrap.appendChild(chip);
   });
@@ -760,7 +1134,7 @@ function renderNames() {
       ${uc > 0 ? `<span><span class="legend-dot" style="background:#ccc"></span>未設定：${uc}人</span>` : ''}`;
   } else { gRow.style.display = 'none'; }
 
-  updateGenderSection();
+  updateGenderSection();updatePreview();
 }
 
 // ═══ SETTINGS HELPERS ═══
@@ -769,6 +1143,7 @@ function updateGenderSection() {
   const fc = persons.filter(p => p.gender === 'f').length;
   const sec = document.getElementById('gender-balance-section');
   sec.style.display = (mc + fc > 0) ? 'block' : 'none';
+  if(mc+fc===0){$('gender-balance-toggle').checked=false;$('gender-balance-options').style.display='none'}
 }
 
 document.getElementById('remainder-mode').addEventListener('change', function() {
@@ -781,293 +1156,73 @@ document.getElementById('gender-balance-toggle').addEventListener('change', func
   updatePreview();
 });
 
-function updatePreview() {
-  const method = document.getElementById('method').value;
-  const param = parseInt(document.getElementById('param').value) || 5;
-  const remMode = document.getElementById('remainder-mode').value;
-  const minSz = parseInt(document.getElementById('min-size').value) || 3;
-  const n = persons.length || 34;
-  const lbl = document.getElementById('param-label');
-  const hint = document.getElementById('preview-hint');
-  const warn = document.getElementById('warn-box');
-  warn.style.display = 'none';
-
-  let numGroups, baseSize, rem, hintText = '', warnText = '';
-
-  if (method === 'bySize') {
-    lbl.textContent = '1グループの人数';
-    numGroups = Math.ceil(n / param);
-    rem = n % param;
-    if (remMode === 'distribute') {
-      hintText = rem === 0
-        ? `${n}人 → ${numGroups}グループ（各${param}人）`
-        : `${n}人 → ${numGroups - 1}グループ（${param}人）＋最後の1グループ（${rem}人）→ 余り${rem}人を${numGroups-1}グループに分散 → 計${numGroups-1}グループ`;
-    } else if (remMode === 'new-group') {
-      hintText = rem === 0
-        ? `${n}人 → ${numGroups}グループ（各${param}人）`
-        : `${n}人 → ${numGroups - 1}グループ（${param}人）＋新グループ（${rem}人）= 計${numGroups}グループ`;
-    } else {
-      const { groupCount, sizes, warn: w } = calcMinSize(n, param, 'bySize', minSz);
-      hintText = `${n}人 → ${groupCount}グループ（最小${minSz}人を確保して調整）`;
-      if (w) { warnText = w; warn.style.display = 'block'; }
-    }
-  } else {
-    lbl.textContent = 'グループ数';
-    baseSize = Math.floor(n / param);
-    rem = n % param;
-    if (remMode === 'distribute') {
-      hintText = rem === 0
-        ? `${n}人 ÷ ${param}グループ → 各${baseSize}人`
-        : `${n}人 ÷ ${param}グループ → ${rem}グループが${baseSize + 1}人、残り${param - rem}グループが${baseSize}人`;
-    } else if (remMode === 'new-group') {
-      hintText = rem === 0
-        ? `${n}人 ÷ ${param}グループ → 各${baseSize}人`
-        : `${n}人 ÷ ${param}グループ（各${baseSize}人）→ 余り${rem}人で新グループ = 計${param + 1}グループ`;
-    } else {
-      const { groupCount, sizes, warn: w } = calcMinSize(n, param, 'byCount', minSz);
-      hintText = `${n}人 → ${groupCount}グループ（最小${minSz}人を確保して調整）`;
-      if (w) { warnText = w; warn.style.display = 'block'; }
-    }
-  }
-
-  hint.textContent = hintText;
-  if (warnText) { warn.textContent = '⚠ ' + warnText; }
-
-  // gender preview
-  const gbOn = document.getElementById('gender-balance-toggle').checked;
-  const mc = persons.filter(p => p.gender === 'm').length;
-  const fc = persons.filter(p => p.gender === 'f').length;
-  const gPrev = document.getElementById('gender-preview');
-  if (gbOn && (mc + fc) > 0) {
-    const estG = parseInt(document.getElementById('param').value) || 5;
-    const estGroups = method === 'bySize' ? Math.ceil(persons.length / estG) : estG;
-    const mPer = estGroups > 0 ? (mc / estGroups).toFixed(1) : 0;
-    const fPer = estGroups > 0 ? (fc / estGroups).toFixed(1) : 0;
-    gPrev.textContent = `各グループに男子約${mPer}人・女子約${fPer}人を目標に配分します`;
-  }
-}
-
-// ── min-size helper ──
-function calcMinSize(n, param, method, minSz) {
-  let groupCount = method === 'bySize' ? Math.ceil(n / param) : param;
-  let warn = '';
-  if (minSz > n) { warn = `最小人数(${minSz})が総人数(${n})を超えています。全員1グループになります。`; groupCount = 1; }
-  else {
-    // Reduce groupCount until every group can have >= minSz
-    while (groupCount > 1 && Math.floor(n / groupCount) < minSz) groupCount--;
-  }
-  return { groupCount, warn };
+function updatePreview(){
+  const hint=$('preview-hint'),warn=$('warn-box');
+  $('param-label').textContent=$('method').value==='bySize'?'1グループの目安人数':'グループ数';
+  $('min-size-col').style.display=$('remainder-mode').value==='min-size'?'block':'none';
+  warn.style.display='none';$('gender-preview').textContent='';
+  if(!eligible().length){hint.textContent=persons.length?'全員が欠席です。出席者を登録してください。':'最初に名簿を登録してください。';return}
+  try{
+    const {sizes,warnings}=getPlan(),count=new Map();
+    sizes.forEach(n=>count.set(n,(count.get(n)||0)+1));
+    hint.textContent=eligible().length+'人（欠席 '+(persons.length-eligible().length)+'人） → '+sizes.length+'班（'+[...count].map(([size,num])=>size+'人 × '+num+'班').join('、')+'）';
+    if(warnings.length){warn.textContent='⚠ '+warnings.join(' ');warn.style.display='block'}
+    if($('gender-balance-toggle').checked){const m=eligible().filter(p=>p.gender==='m').length,f=eligible().filter(p=>p.gender==='f').length; $('gender-preview').textContent='設定済み：男子 '+m+'人・女子 '+f+'人／未設定 '+(eligible().length-m-f)+'人。人数枠を守り、可能な範囲で配分します。'}
+  }catch(e){hint.textContent='設定を見直してください。';warn.textContent=e.message;warn.style.display='block'}
 }
 
 // ═══ GROUP NAME ═══
 function getGroupName(i) {
   const prefix = document.getElementById('prefix').value || 'グループ';
   const fmt = document.getElementById('fmt').value;
-  if (fmt === 'alpha') return prefix + String.fromCharCode(65 + i);
+  if (fmt === 'alpha') return prefix + alphaNumber(i);
   if (fmt === 'kanji') return prefix + (KANJI[i] || i + 1);
   return prefix + (i + 1);
 }
 
 // ═══ GENERATE ═══
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+function doGenerate(){
+  try{const p=eligible();if(!p.length)throw Error('出席者を登録してください。');const {sizes}=getPlan();
+    const result=constrainedAllocate(p,sizes,{rules:pairRules,previous:previousGroups,avoidRepeat:$('avoid-repeat').checked,order:$('order').value,balance:$('gender-balance-toggle').checked,mode:$('gender-mode').value});
+    if(!result.groups){$('generation-status').textContent=result.reason;alert(result.reason);return false}
+    groups=result.groups;seatGroupsChanged();dutyGroupsChanged();lastSwap=null;pickedMember=null;clearDerived();resetStage();invalidateOutputs();renderGroups();refreshTabs();
+    const count=activeRules(p,pairRules).length;
+    $('generation-status').textContent='有効な条件 '+count+'件を満たしています。'+($('avoid-repeat').checked?' 前回と同じ組み合わせ：'+result.repeat+'組（可能な範囲で低減。最小保証なし）':'');
+    return true;
+  }catch(e){$('generation-status').textContent=e.message;alert(e.message);return false}
 }
-
-function doGenerate() {
-  const method = document.getElementById('method').value;
-  const param = parseInt(document.getElementById('param').value) || 5;
-  const order = document.getElementById('order').value;
-  const remMode = document.getElementById('remainder-mode').value;
-  const minSz = parseInt(document.getElementById('min-size').value) || 3;
-  const genderBalance = document.getElementById('gender-balance-toggle').checked;
-  const genderMode = document.getElementById('gender-mode').value;
-
-  if (genderBalance && document.getElementById('gender-balance-section').style.display !== 'none') {
-    doGenerateGenderBalanced(method, param, order, remMode, minSz, genderMode);
-  } else {
-    doGenerateSimple(method, param, order, remMode, minSz);
-  }
-}
-
-function sortPersons(arr, order) {
-  if (order === 'random') return shuffle(arr);
-  if (order === 'alpha') return [...arr].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-  return [...arr];
-}
-
-function buildGroupsFromSorted(sorted, numGroups) {
-  const g = Array.from({ length: numGroups }, () => []);
-  sorted.forEach((p, i) => g[i % numGroups].push(p));
-  return g;
-}
-
-function calcNumGroups(method, param, n, remMode, minSz) {
-  let numGroups;
-  if (method === 'bySize') {
-    numGroups = Math.ceil(n / param);
-    if (remMode === 'distribute' && n % param !== 0) numGroups = numGroups - 1;
-    if (remMode === 'min-size') {
-      const { groupCount } = calcMinSize(n, param, 'bySize', minSz);
-      numGroups = groupCount;
-    }
-  } else {
-    numGroups = param;
-    if (remMode === 'new-group' && n % param !== 0) numGroups = param + 1;
-    if (remMode === 'min-size') {
-      const { groupCount } = calcMinSize(n, param, 'byCount', minSz);
-      numGroups = groupCount;
-    }
-  }
-  return Math.max(1, numGroups);
-}
-
-function doGenerateSimple(method, param, order, remMode, minSz) {
-  const sorted = sortPersons(persons, order);
-  const numGroups = calcNumGroups(method, param, sorted.length, remMode, minSz);
-  groups = buildGroupsFromSorted(sorted, numGroups);
-}
-
-function doGenerateGenderBalanced(method, param, order, remMode, minSz, genderMode) {
-  const numGroups = calcNumGroups(method, param, persons.length, remMode, minSz);
-  const males = sortPersons(persons.filter(p => p.gender === 'm'), order);
-  const females = sortPersons(persons.filter(p => p.gender === 'f'), order);
-  const unset = sortPersons(persons.filter(p => p.gender === null), order);
-
-  const g = Array.from({ length: numGroups }, () => []);
-
-  // Distribute males round-robin
-  males.forEach((p, i) => g[i % numGroups].push(p));
-  // Distribute females round-robin (starting from group that has fewest so far)
-  females.forEach((p, i) => {
-    // Find group with least members
-    const minIdx = g.reduce((mi, grp, gi) => grp.length < g[mi].length ? gi : mi, 0);
-    g[minIdx].push(p);
-  });
-  // Distribute unset
-  unset.forEach((p, i) => {
-    const minIdx = g.reduce((mi, grp, gi) => grp.length < g[mi].length ? gi : mi, 0);
-    g[minIdx].push(p);
-  });
-  groups = g;
-}
-
-function generateAndGoResult() {
-  if (!persons.length) { alert('名前を入力してください'); switchTab('input'); return; }
-  doGenerate(); renderGroups(); switchTab('result');
-}
-
-function generateAndGoReveal() {
-  if (!persons.length) { alert('名前を入力してください'); switchTab('input'); return; }
-  doGenerate(); renderGroups(); switchTab('reveal'); startReveal();
-}
-
-function regenerate() {
-  if (!persons.length) return;
-  doGenerate(); renderGroups();
-}
+function generateAndGoResult(){if(!eligible().length){alert('出席者を登録してください');switchTab('input');return}if(doGenerate())switchTab('result')}
+function generateAndGoReveal(){if(!eligible().length){alert('出席者を登録してください');switchTab('input');return}if(doGenerate()){switchTab('reveal');startReveal()}}
+function regenerate(){return eligible().length?doGenerate():false}
 
 // ═══ RENDER GROUPS ═══
-function renderGroups() {
-  const grid = document.getElementById('groups-grid');
-  const useGender = persons.some(p => p.gender !== null);
-  document.getElementById('result-info').textContent = `${persons.length}人 → ${groups.length}グループ`;
-  document.getElementById('reveal-hint').textContent = `${groups.length}グループ生成済み — 演出スタートをクリック`;
-  grid.innerHTML = groups.map((g, i) => {
-    const c = GROUP_ACCENT_COLORS[i % GROUP_ACCENT_COLORS.length];
-    const l = GROUP_ACCENT_LIGHTS[i % GROUP_ACCENT_LIGHTS.length];
-    const mc = g.filter(p => p.gender === 'm').length;
-    const fc = g.filter(p => p.gender === 'f').length;
-    const gInfo = useGender ? `<span style="font-size:11px;opacity:.7;font-weight:400">${mc>0?`♂${mc}`:''}${fc>0?`♀${fc}`:''}</span>` : '';
-    return `<div class="gc">
-      <div class="gh" style="background:${l};color:${c}">
-        <span>${getGroupName(i)} ${gInfo}</span>
-        <span style="font-size:11px;opacity:.65">${g.length}名</span>
-      </div>
-      <div class="gb">${g.map((p, j) => `
-        <div class="mbr">
-          <span class="mnum">${j + 1}</span>${p.name}
-          ${useGender && p.gender ? `<span class="gender-tag ${p.gender}">${p.gender === 'm' ? '男' : '女'}</span>` : ''}
-        </div>`).join('')}
-      </div>
-    </div>`;
-  }).join('');
+function renderGroups(){
+  const grid=$('groups-grid'),useGender=$('teacher-gender').checked;
+  $('result-info').textContent=groups.length?eligible().length+'人 → '+groups.length+'班':'';
+  $('reveal-hint').textContent=groups.length?groups.length+'班を発表できます':'';
+  $('undo-swap').disabled=!lastSwap;$('remember-history').disabled=!groups.length;$('assign-roles').disabled=!groups.length;$('clear-roles').disabled=!roleAssignments.size;
+  $('constraint-result').textContent=groups.length?'指定条件：'+activeRules(eligible(),pairRules).length+'件を満たしています。'+($('avoid-repeat').checked?' 前回と同じペア '+repeatPairs(groups,previousGroups)+'組。':''):'';
+  $('result-edit-help').textContent=pickedMember?'選択中：'+groups[pickedMember[0]][pickedMember[1]].name+'。別の班の名前を選んでください。':'入れ替えたい2人の名前を順に選択すると、別の班へ移動できます。';
+  grid.textContent='';
+  if(!groups.length){grid.textContent='名簿・設定が変更されたら、グループを生成してください。';return}
+  groups.forEach((g,i)=>{
+    const gc=document.createElement('div');gc.className='gc';
+    const gh=document.createElement('div');gh.className='gh';gh.style.background=GROUP_ACCENT_LIGHTS[i%GROUP_ACCENT_LIGHTS.length];gh.style.color=GROUP_ACCENT_COLORS[i%GROUP_ACCENT_COLORS.length];
+    const name=document.createElement('span');name.textContent=getGroupName(i);
+    const count=document.createElement('span');count.textContent=g.length+'名'+(useGender?'（男'+g.filter(p=>p.gender==='m').length+'・女'+g.filter(p=>p.gender==='f').length+'）':'');gh.append(name,count);
+    const gb=document.createElement('div');gb.className='gb';
+    g.forEach((p,j)=>{const line=document.createElement('div');line.className='mbr';const btn=document.createElement('button');btn.type='button';btn.id='member-'+i+'-'+j;btn.textContent=(j+1)+'. '+p.name+roleSuffix(p)+(useGender&&p.gender?'（'+(p.gender==='m'?'男':'女')+'）':'');btn.setAttribute('aria-pressed',String(pickedMember?.[0]===i&&pickedMember?.[1]===j));btn.addEventListener('click',()=>{pickMember(i,j);$('member-'+i+'-'+j)?.focus()});line.append(btn);gb.append(line)});
+    gc.append(gh,gb);grid.append(gc);
+  });
 }
 
 // ═══ REVEAL ═══
-function startReveal() {
-  if (!groups.length) { alert('先にグループを生成してください'); return; }
-  revealIdx = 0;
-  document.getElementById('stage-idle').style.display = 'none';
-  document.getElementById('spotlight').style.display = 'block';
-  document.getElementById('finale-screen').classList.remove('active');
-  buildDots(); showReveal(0);
-}
-
-function buildDots() {
-  document.getElementById('progress-dots').innerHTML = groups.map((_, i) =>
-    `<div class="dot${i === 0 ? ' active' : ''}" id="dot-${i}" onclick="showReveal(${i})"></div>`
-  ).join('');
-}
-
-function showReveal(idx) {
-  const screen = document.getElementById('reveal-screen');
-  screen.classList.remove('active');
-  setTimeout(() => {
-    revealIdx = idx;
-    const g = groups[idx];
-    const name = getGroupName(idx);
-    const c = GROUP_ACCENT_COLORS[idx % GROUP_ACCENT_COLORS.length];
-    const useGender = persons.some(p => p.gender !== null);
-    const mc = g.filter(p => p.gender === 'm').length;
-    const fc = g.filter(p => p.gender === 'f').length;
-    document.getElementById('color-bar').style.background = c;
-    document.getElementById('counter-badge').textContent = `${idx + 1} / ${groups.length}`;
-    document.getElementById('rv-title').textContent = name;
-    document.getElementById('rv-count').textContent = `${g.length}名${useGender && (mc+fc>0) ? ` (♂${mc} ♀${fc})` : ''}`;
-    document.getElementById('rv-members').innerHTML = g.map((p, i) =>
-      `<div class="mp ${p.gender === 'm' ? 'mp-m' : p.gender === 'f' ? 'mp-f' : ''}" style="animation-delay:${.12 + i * .07}s;border-color:${c}44">${p.name}</div>`
-    ).join('');
-    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === idx));
-    document.getElementById('nav-prev').disabled = idx === 0;
-    document.getElementById('nav-next').textContent = idx === groups.length - 1 ? '完了 🎉' : '次へ →';
-    screen.classList.add('active');
-    fireConfetti(c);
-  }, 250);
-}
-
-function navReveal(dir) {
-  const next = revealIdx + dir;
-  if (next < 0) return;
-  if (next >= groups.length) { showFinale(); return; }
-  showReveal(next);
-}
-
-function showFinale() {
-  document.getElementById('reveal-screen').classList.remove('active');
-  document.getElementById('spotlight').style.display = 'none';
-  document.getElementById('finale-sub').textContent = `${persons.length}人を${groups.length}グループに分けました`;
-  document.getElementById('finale-screen').classList.add('active');
-  fireBigConfetti();
-}
-
-function closeReveal() {
-  document.getElementById('reveal-screen').classList.remove('active');
-  document.getElementById('finale-screen').classList.remove('active');
-  document.getElementById('spotlight').style.display = 'none';
-  document.getElementById('stage-idle').style.display = 'block';
-  stopConfetti();
-  switchTab('result');
-}
+// Presentation modes and lifecycle are implemented in reveal-effects.js.
 
 // ═══ CONFETTI ═══
-function makeParticles(canvas, accentColor, fromTop) {
+function makeParticles(canvas, accentColor, fromTop, amount) {
   const cols = ['#fff','#ffe566', accentColor,'rgba(255,255,255,.6)','#ffd700', accentColor+'bb'];
-  const count = fromTop ? 110 : 55;
+  const count = Math.min(240, Math.max(0, amount ?? (fromTop ? 110 : 55)));
   return Array.from({ length: count }, () => ({
     x: fromTop ? Math.random() * canvas.width : canvas.width * (.3 + Math.random() * .4),
     y: fromTop ? -10 : canvas.height * .3 + Math.random() * 30,
@@ -1087,18 +1242,18 @@ function initCanvas() {
   return canvas;
 }
 
-function fireConfetti(c) {
+function fireConfetti(c, amount=55) {
   const canvas = initCanvas();
-  confettiParticles = makeParticles(canvas, c, false);
+  confettiParticles = makeParticles(canvas, c, false, amount);
   if (confettiAnim) cancelAnimationFrame(confettiAnim);
-  animConfetti(canvas.getContext('2d'), canvas);
+  const ctx=canvas.getContext('2d');if(ctx)animConfetti(ctx, canvas);
 }
 
-function fireBigConfetti() {
+function fireBigConfetti(amount=110) {
   const canvas = initCanvas();
-  confettiParticles = makeParticles(canvas, '#7F77DD', true);
+  confettiParticles = makeParticles(canvas, '#7F77DD', true, amount);
   if (confettiAnim) cancelAnimationFrame(confettiAnim);
-  animConfetti(canvas.getContext('2d'), canvas);
+  const ctx=canvas.getContext('2d');if(ctx)animConfetti(ctx, canvas);
 }
 
 function animConfetti(ctx, canvas) {
@@ -1118,7 +1273,8 @@ function animConfetti(ctx, canvas) {
 function stopConfetti() {
   if (confettiAnim) cancelAnimationFrame(confettiAnim);
   const canvas = document.getElementById('confetti-canvas');
-  if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+  confettiAnim=null;confettiParticles=[];
 }
 
 // ═══ PDF COLOR ═══
@@ -1126,146 +1282,31 @@ function selectColor(el) {
   document.querySelectorAll('.color-opt').forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
   selectedColor = el.dataset.key;
+  document.querySelectorAll('.color-opt').forEach(c=>c.setAttribute('aria-pressed',String(c===el)));
 }
 
 // ═══ PDF ═══
 function hexToRgb(h) { return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
 
-function downloadPDF() {
-  if (!groups.length) { alert('グループを生成してください'); switchTab('result'); return; }
-  const status = document.getElementById('pdf-status');
-  status.style.display = 'block'; status.textContent = 'PDF生成中...';
-  setTimeout(() => {
-    try {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const title = document.getElementById('pdf-title').value || 'グループ分け名簿';
-      const sub = document.getElementById('pdf-sub').value || '';
-      const cols = parseInt(document.getElementById('pdf-cols').value) || 3;
-      const showGender = document.getElementById('pdf-gender').value === 'show';
-      const cHex = GC_COLORS[selectedColor] || '#185FA5';
-      const lHex = GC_LIGHTS[selectedColor] || '#E6F1FB';
-      const hRGB = hexToRgb(cHex); const lRGB = hexToRgb(lHex);
-      const pageW = doc.internal.pageSize.getWidth();
-      const margin = 14; let y = margin;
-
-      doc.setFillColor(...hRGB); doc.rect(0, 0, pageW, 15, 'F');
-      doc.setFontSize(12); doc.setTextColor(255, 255, 255); doc.setFont(undefined, 'bold');
-      doc.text(title, margin, 10);
-      if (sub) { doc.setFontSize(8); doc.setFont(undefined, 'normal'); doc.text(sub, pageW - margin, 10, { align: 'right' }); }
-      y = 22;
-
-      doc.setFontSize(7.5); doc.setTextColor(150, 150, 150); doc.setFont(undefined, 'normal');
-      doc.text(`生成日：${new Date().toLocaleDateString('ja-JP')}　合計 ${persons.length}人 / ${groups.length}グループ`, margin, y);
-      y += 7;
-
-      const gapX = 4;
-      const colW = (pageW - margin * 2 - gapX * (cols - 1)) / cols;
-      let col = 0, rowY = y, rowMaxH = 0;
-
-      groups.forEach((g, idx) => {
-        const x = margin + col * (colW + gapX);
-        const cardH = 8 + g.length * 5.2 + 4;
-        if (rowY + cardH > doc.internal.pageSize.getHeight() - 10) {
-          doc.addPage(); rowY = margin + 5; col = 0; rowMaxH = 0;
-        }
-        doc.setFillColor(...lRGB); doc.setDrawColor(...hRGB); doc.setLineWidth(.3);
-        doc.roundedRect(x, rowY, colW, cardH, 1.5, 1.5, 'FD');
-        doc.setFillColor(...hRGB); doc.roundedRect(x, rowY, colW, 7, 1.5, 1.5, 'F');
-        doc.rect(x, rowY + 3.5, colW, 3.5, 'F');
-        doc.setFontSize(8.5); doc.setTextColor(255, 255, 255); doc.setFont(undefined, 'bold');
-        doc.text(getGroupName(idx), x + 3, rowY + 5);
-        const mc = g.filter(p => p.gender === 'm').length;
-        const fc2 = g.filter(p => p.gender === 'f').length;
-        const countText = showGender && (mc + fc2 > 0) ? `${g.length}人 (♂${mc}♀${fc2})` : `${g.length}人`;
-        doc.text(countText, x + colW - 3, rowY + 5, { align: 'right' });
-        doc.setFont(undefined, 'normal'); doc.setFontSize(7.5); doc.setTextColor(40, 40, 40);
-        g.forEach((p, ni) => {
-          const gTag = showGender && p.gender ? (p.gender === 'm' ? '男 ' : '女 ') : '';
-          doc.text(`${ni + 1}. ${gTag}${p.name}`, x + 3, rowY + 11 + ni * 5.2);
-        });
-        rowMaxH = Math.max(rowMaxH, cardH);
-        col++;
-        if (col >= cols) { col = 0; rowY += rowMaxH + gapX; rowMaxH = 0; }
-      });
-
-      doc.save(`${title}.pdf`);
-      status.textContent = '✓ PDFを保存しました';
-    } catch(e) { status.textContent = 'エラー: ' + e.message; }
-  }, 150);
+function downloadPDF(){printGroups()}
+function printGroups(){
+  if(!groups.length){alert('グループを生成してください');return}
+  const title=$('pdf-title').value||'グループ分け名簿',sub=$('pdf-sub').value,cols=$('pdf-cols').value,showGender=$('pdf-gender').value==='show';
+  const page=$('paper-output');page.textContent='';page.style.setProperty('--paper-cols',cols);
+  const heading=document.createElement('h1');heading.textContent=title;page.append(heading);
+  const summary=document.createElement('p');summary.textContent=(sub?sub+' ／ ':'')+eligible().length+'名・'+groups.length+'班';page.append(summary);
+  const grid=document.createElement('div');grid.className='paper-grid';
+  groups.forEach((g,i)=>{const card=document.createElement('section');card.className='paper-card'+(g.length>25?' long':'');const heading=document.createElement('h2');heading.textContent=getGroupName(i)+'（'+g.length+'名）';heading.style.color=$('paper-ink').value==='mono'?'#000':GC_COLORS[selectedColor];card.append(heading);g.forEach((p,j)=>{const line=document.createElement('div');line.className='paper-name';line.textContent=(j+1)+'. '+p.name+($('role-export').checked?roleSuffix(p):'')+(showGender&&p.gender?'（'+(p.gender==='m'?'男':'女')+'）':'');card.append(line)});grid.append(card)});
+  page.append(grid);$('paper-page-style').textContent='@page { size: '+($('paper-size').value==='A3'?'A3':'A4')+' '+($('paper-orientation').value==='landscape'?'landscape':'portrait')+'; margin: 12mm; }';
+  window.print();
 }
+window.addEventListener('afterprint',()=>{$('paper-output').textContent=''});
 
-function printGroups() {
-  if (!groups.length) { alert('グループを生成してください'); return; }
-  const cHex = GC_COLORS[selectedColor] || '#185FA5';
-  const lHex = GC_LIGHTS[selectedColor] || '#E6F1FB';
-  const title = document.getElementById('pdf-title').value || 'グループ分け名簿';
-  const sub = document.getElementById('pdf-sub').value || '';
-  const cols = document.getElementById('pdf-cols').value || 3;
-  const showGender = document.getElementById('pdf-gender').value === 'show';
-  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${title}</title>
-<style>body{font-family:'Hiragino Sans',sans-serif;margin:20px;color:#1a1917}
-h1{font-size:18px;margin:0}h2{font-size:12px;font-weight:normal;color:#666;margin:4px 0 16px}
-.grid{display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px}
-.gc{border:1px solid ${cHex};border-radius:8px;overflow:hidden}
-.gh{background:${cHex};color:#fff;padding:6px 10px;font-size:12px;font-weight:bold;display:flex;justify-content:space-between}
-.gb{background:${lHex};padding:6px 10px}
-.m{font-size:11px;padding:3px 0;border-bottom:1px solid ${cHex}33}
-.m:last-child{border:none}
-.foot{font-size:11px;color:#999;margin-top:12px}
-.gtag{font-size:10px;padding:1px 4px;border-radius:8px;margin-right:3px}
-.gtag.m{background:#E6F1FB;color:#185FA5}.gtag.f{background:#FBEAF0;color:#993556}
-@media print{@page{margin:12mm}}</style></head>
-<body><h1>${title}</h1>${sub ? `<h2>${sub}</h2>` : '<br>'}
-<div class="grid">${groups.map((g, i) => {
-    const mc = g.filter(p => p.gender === 'm').length;
-    const fc2 = g.filter(p => p.gender === 'f').length;
-    const cnt = showGender && (mc+fc2>0) ? `${g.length}人 (♂${mc}♀${fc2})` : `${g.length}人`;
-    return `<div class="gc"><div class="gh"><span>${getGroupName(i)}</span><span>${cnt}</span></div>
-<div class="gb">${g.map((p,j) => `<div class="m">${j+1}. ${showGender && p.gender ? `<span class="gtag ${p.gender}">${p.gender==='m'?'男':'女'}</span>` : ''}${p.name}</div>`).join('')}</div></div>`;
-  }).join('')}</div>
-<p class="foot">合計 ${persons.length}人 / ${groups.length}グループ　${new Date().toLocaleDateString('ja-JP')}</p>
-<script>window.onload=()=>window.print()<\/script></body></html>`;
-  const w = window.open('', '_blank');
-  if (w) { w.document.write(html); w.document.close(); }
-}
 
 // ═══ CSV BUILDER ═══
-function buildCSVData(layout, includeGender) {
-  if (!groups.length) return '';
-  const BOM = '\uFEFF';
-  let rows = [];
-  if (layout === 'tall') {
-    const header = includeGender ? ['グループ','番号','名前','性別'] : ['グループ','番号','名前'];
-    rows.push(header);
-    groups.forEach((g, gi) => {
-      g.forEach((p, pi) => {
-        const row = [getGroupName(gi), pi + 1, p.name];
-        if (includeGender) row.push(p.gender === 'm' ? '男' : p.gender === 'f' ? '女' : '');
-        rows.push(row);
-      });
-    });
-  } else {
-    // wide: columns per group
-    const maxLen = Math.max(...groups.map(g => g.length));
-    if (includeGender) {
-      const header = groups.flatMap((_, i) => [getGroupName(i), '性別', '']);
-      rows.push(header);
-      for (let r = 0; r < maxLen; r++) {
-        const row = groups.flatMap(g => {
-          if (r < g.length) return [g[r].name, g[r].gender === 'm' ? '男' : g[r].gender === 'f' ? '女' : '', ''];
-          return ['', '', ''];
-        });
-        rows.push(row);
-      }
-    } else {
-      rows.push(groups.map((_, i) => getGroupName(i)));
-      for (let r = 0; r < maxLen; r++) {
-        rows.push(groups.map(g => r < g.length ? g[r].name : ''));
-      }
-    }
-  }
-  return rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+function buildCSVData(layout,includeGender){
+  if(!groups.length)return '';
+  return groupRows(groups,groups.map((_,i)=>getGroupName(i)),{layout,gender:includeGender,roles:roleAssignments,includeRoles:$('role-export').checked}).map(row=>row.map(csvCell).join(',')).join('\r\n');
 }
 
 function downloadCSV() {
@@ -1281,7 +1322,7 @@ function downloadCSV() {
   a.href = URL.createObjectURL(blob);
   a.download = `${title}.csv`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   const s = document.getElementById('csv-status');
   s.style.display = 'block'; s.textContent = '✓ CSVを保存しました';
 }
@@ -1305,35 +1346,11 @@ function downloadExcel() {
   const sub = document.getElementById('xl-sub').value || '';
   const cHex = GC_COLORS[selectedColor] || '#185FA5';
 
+  if(typeof XLSX==='undefined'){alert('Excelライブラリを読み込めません。CSVをご利用ください。');return}
   const wb = XLSX.utils.book_new();
 
-  // Build data array
-  let aoa = [];
-  if (layout === 'tall') {
-    if (sub) aoa.push([sub]);
-    aoa.push(includeGender ? ['グループ', '番号', '名前', '性別'] : ['グループ', '番号', '名前']);
-    groups.forEach((g, gi) => {
-      g.forEach((p, pi) => {
-        const row = [getGroupName(gi), pi + 1, p.name];
-        if (includeGender) row.push(p.gender === 'm' ? '男' : p.gender === 'f' ? '女' : '');
-        aoa.push(row);
-      });
-    });
-  } else {
-    const maxLen = Math.max(...groups.map(g => g.length));
-    if (sub) aoa.push([sub]);
-    if (includeGender) {
-      aoa.push(groups.flatMap((_, i) => [getGroupName(i), '性別', '']));
-      for (let r = 0; r < maxLen; r++) {
-        aoa.push(groups.flatMap(g => r < g.length ? [g[r].name, g[r].gender === 'm' ? '男' : g[r].gender === 'f' ? '女' : '', ''] : ['', '', '']));
-      }
-    } else {
-      aoa.push(groups.map((_, i) => getGroupName(i)));
-      for (let r = 0; r < maxLen; r++) {
-        aoa.push(groups.map(g => r < g.length ? g[r].name : ''));
-      }
-    }
-  }
+  const aoa=groupRows(groups,groups.map((_,i)=>getGroupName(i)),{layout,gender:includeGender,roles:roleAssignments,includeRoles:$('role-export').checked});
+  if(sub)aoa.unshift([sub]);
 
   const ws = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -1359,12 +1376,12 @@ function downloadExcel() {
   // Summary sheet
   const sumAoa = [
     ['生成日', new Date().toLocaleDateString('ja-JP')],
-    ['合計人数', persons.length],
+    ['合計人数', eligible().length],
     ['グループ数', groups.length],
   ];
-  const mc = persons.filter(p => p.gender === 'm').length;
-  const fc2 = persons.filter(p => p.gender === 'f').length;
-  if (mc + fc2 > 0) {
+  const mc = eligible().filter(p => p.gender === 'm').length;
+  const fc2 = eligible().filter(p => p.gender === 'f').length;
+  if (includeGender && mc + fc2 > 0) {
     sumAoa.push(['男子', mc], ['女子', fc2]);
   }
   sumAoa.push(['']);
@@ -1372,14 +1389,14 @@ function downloadExcel() {
     const gmc = g.filter(p => p.gender === 'm').length;
     const gfc = g.filter(p => p.gender === 'f').length;
     const row = [getGroupName(i), `${g.length}名`];
-    if (mc + fc2 > 0) row.push(`♂${gmc}`, `♀${gfc}`);
+    if (includeGender && mc + fc2 > 0) row.push(`♂${gmc}`, `♀${gfc}`);
     sumAoa.push(row);
   });
   const ws2 = XLSX.utils.aoa_to_sheet(sumAoa);
   ws2['!cols'] = [{ wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 8 }];
   XLSX.utils.book_append_sheet(wb, ws2, 'サマリー');
 
-  XLSX.writeFile(wb, `${title}.xlsx`);
+  try{XLSX.writeFile(wb, `${title}.xlsx`)}catch(e){alert('Excelファイルを保存できませんでした。CSVをご利用ください。');return}
   const s = document.getElementById('xl-status');
   s.style.display = 'block'; s.textContent = '✓ Excelを保存しました';
 }
@@ -1390,15 +1407,32 @@ document.getElementById('dropzone').addEventListener('dragleave', () => document
 document.getElementById('dropzone').addEventListener('drop', e => {
   e.preventDefault(); document.getElementById('dropzone').classList.remove('drag');
   const f = e.dataTransfer.files[0];
-  if (f) { const i = document.getElementById('file-input'); const dt = new DataTransfer(); dt.items.add(f); i.files = dt.files; handleFile(i); }
+  if(f)readRosterFile(f);
 });
 
-// init
-updatePreview();
+// Visible radio choices retain the native select values and existing handlers.
+for(const select of document.querySelectorAll('select')){
+  const set=document.createElement('div');set.className='choice-set';set.setAttribute('role','group');
+  const label=select.previousElementSibling;if(label?.matches('label')){label.id=select.id+'-label';set.setAttribute('aria-labelledby',label.id)}else set.setAttribute('aria-label',select.id);
+  const radios=[];
+  for(const option of select.options){const item=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='choice-'+select.id;radio.value=option.value;radio.checked=option.selected;radio.addEventListener('change',()=>{select.value=radio.value;select.dispatchEvent(new Event('change',{bubbles:true}))});item.append(radio,document.createTextNode(option.textContent));set.append(item);radios.push(radio)}
+  select.hidden=true;select.style.display='none';select.after(set);select.addEventListener('change',()=>radios.forEach(r=>r.checked=r.value===select.value));
+}
+for(const label of document.querySelectorAll('label.lbl:not([for])')){const target=label.nextElementSibling;if(target?.id&&target.matches('input,textarea'))label.htmlFor=target.id}
+for(const id of ['param','min-size','prefix','method','order','remainder-mode','gender-balance-toggle','gender-mode','fmt']){const el=$(id);const changed=()=>{invalidate();updatePreview()};el.addEventListener('change',changed);if(el.matches('input[type=text],input[type=number]'))el.addEventListener('input',changed)}
+$('gender-balance-toggle').setAttribute('aria-label','男女バランスを均等にする');
+$('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file-input').click()}});
+for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
+initRevealEffects();
+$('avoid-repeat').addEventListener('change',()=>{invalidate();updatePreview()});
+renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();renderCleanPlaces();renderCleaning();backupUpdatePanel();renderDashboard();refreshTabs();
+$('seat-project-dialog').addEventListener('close',()=>{$('seat-project-content').textContent=''});
+$('duty-project-dialog').addEventListener('close',()=>{$('duty-project-content').textContent=''});
+$('clean-project-dialog').addEventListener('close',()=>{$('clean-project-content').textContent=''});
 </script>
-</body>
 <footer style="border-top: 0.5px solid #e0e0e0; padding: 1.5rem 0 1rem; text-align: center;">
   <p style="font-size: 15px; color: #888; margin: 0 0 4px;">「あったらいいのに」を、作ってる。</p>
   <p style="font-size: 12px; color: #aaa; margin: 0;">© 2026 まなびたね All rights reserved.</p>
 </footer>
+</body>
 </html>

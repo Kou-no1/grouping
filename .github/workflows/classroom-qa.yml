@@ -1,0 +1,50 @@
+name: Classroom release QA
+on:
+  push:
+    branches:
+      - rebuild/grouping-v2-20261207
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: grouping-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify committed Excel vendor against pinned distribution
+        run: |
+          (cd vendor && sha256sum -c SHEETJS-SHA256.txt)
+          bash scripts/prepare-vendor.sh
+          git diff --exit-code -- vendor
+      - name: Run Node and Web Crypto regressions
+        run: |
+          node tests/core.test.cjs
+          node tests/duties-state.test.cjs
+          node tests/cleaning-state.test.cjs
+          node tests/backup.test.cjs
+          node tests/backup-state.test.cjs
+          node tests/dashboard.test.cjs
+          node tests/reveal-effects.test.cjs
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Run release QA
+        run: bash scripts/qa.sh
+      - name: Build release candidate (no deploy)
+        run: bash scripts/build-release.sh
+      - name: Keep verified release bundle (no deploy)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: grouping-release-candidate
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
