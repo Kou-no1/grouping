@@ -349,6 +349,70 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 @media(max-width:850px){.workspace-nav-main{grid-template-columns:repeat(4,minmax(0,1fr))}.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.app{padding:10px 9px 25px}.header{padding:17px}.header p{max-width:100%}.workspace-header-count{position:static;display:inline-block;margin-top:8px;padding:3px 9px}.workspace-nav-main{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-nav .tab{font-size:13px}.workspace-hero{grid-template-columns:1fr;padding:16px;gap:12px}.workspace-hero>.btn{justify-content:center}.workspace-stats{gap:6px}.workspace-stats>div{padding:9px}.workspace-grid{gap:8px}.workspace-card{padding:13px 10px;min-height:205px;gap:6px}.workspace-card strong{font-size:16px}.wc-description{font-size:12px}.wc-icon{width:42px;height:42px;font-size:19px}.wc-status,.wc-go{font-size:12px}.workspace-label h2{font-size:18px}.workspace-nav-steps span{flex-basis:100%}.workspace-nav-steps .tab{flex-basis:40%}}
 @media(max-width:340px){.workspace-grid{grid-template-columns:1fr}.workspace-card{min-height:150px}}
+
+/* Selectable presentation effects. No strobe or rapid flashing. */
+.reveal-mode-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:14px 0}
+.reveal-mode-card{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;background:#fff;color:#172c42;text-align:left;font:inherit;padding:8px;border:2px solid #d5dfe9;border-radius:13px;cursor:pointer}
+.reveal-mode-card[aria-pressed=true]{border-color:#174d78;box-shadow:0 0 0 1px #174d78;background:#eef5fb}
+.reveal-mode-card strong{font-size:14px;line-height:1.3;padding:0 2px}.reveal-mode-card small{font-size:11px;color:#43566b;padding:0 2px;line-height:1.4}
+.mode-preview{display:grid;place-items:center;height:66px;border-radius:8px;font-size:30px;font-weight:700;overflow:hidden;text-shadow:0 2px 12px #0003}
+.preview-stage{background:radial-gradient(ellipse at 50% 10%,#fde6a866,transparent 65%),#162039;color:#fff2c9}
+.preview-roulette{background:repeating-conic-gradient(from 22deg,#f9d87a 0deg 45deg,#354d78 45deg 90deg);color:white;text-shadow:0 2px 9px #06152c}
+.preview-treasure{background:linear-gradient(155deg,#6c401d,#c58734 52%,#3b251b);color:#ffedb5}
+.preview-festival{background:radial-gradient(circle at 15% 25%,#ffd166 0 3px,transparent 4px),radial-gradient(circle at 78% 25%,#ec98c9 0 4px,transparent 5px),radial-gradient(circle at 70% 80%,#a6e2e3 0 3px,transparent 4px),linear-gradient(135deg,#30235b,#67467c);color:#fff3bf}
+.preview-simple{background:#eef2f6;color:#43566b}
+.reveal-options{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.reveal-options .setting-check{font-size:13px}.reveal-options .teacher-note{margin-left:auto}
+.stage-wrap[data-effect="stage"]{background:radial-gradient(ellipse at 50% 5%,#34435b 0%,#121d31 45%,#0a1221 100%)}
+.stage-wrap[data-effect="roulette"]{background:radial-gradient(ellipse at 50% 35%,#294878,#101a33 68%)}
+.stage-wrap[data-effect="treasure"]{background:radial-gradient(ellipse at 50% 35%,#8a552b,#2d211b 60%,#17121b)}
+.stage-wrap[data-effect="festival"]{background:radial-gradient(ellipse at 12% 14%,#673f7f88,transparent 54%),radial-gradient(ellipse at 88% 75%,#1d657788,transparent 60%),#211b42}
+.stage-wrap[data-effect="simple"]{background:#f8fafc;border-color:#cbd5e1}
+.stage-wrap[data-effect="simple"] .reveal-screen,.stage-wrap[data-effect="simple"] .finale-screen{background:#f8fafc}
+.stage-wrap[data-effect="simple"] :is(.rv-title,.mp,.finale-title,.nav-btn,.stage-close,.finale-btn){color:#172c42}
+.stage-wrap[data-effect="simple"] :is(.badge-counter,.rv-count,.rv-label,.finale-sub,.stage-idle){color:#43566b}
+.stage-wrap[data-effect="simple"] :is(.mp,.nav-btn,.stage-close,.finale-btn,.badge-counter){background:#fff;border-color:#b5c2d2}
+.stage-wrap .stage-idle{color:#e0e9f5}
+.stage-wrap .rv-label,.stage-wrap .rv-count,.stage-wrap .finale-sub{color:#d5e0ee}
+.stage-wrap[data-effect="simple"] .stage-idle{color:#43566b}
+.stage-wrap .rv-label,.stage-wrap .rv-title,.stage-wrap .rv-count,.stage-wrap .mp,.stage-wrap .finale-title,.stage-wrap .finale-sub,.stage-wrap .finale-btn{animation:none}
+.stage-wrap.effect-arrival .rv-title{animation:modeArrival .42s ease-out both}
+.stage-wrap.effect-arrival .mp{animation:modeMember .45s ease-out both}
+.stage-wrap[data-effect="festival"].effect-arrival .rv-title{animation:festivalArrival .6s ease-out both}
+.stage-wrap[data-effect="treasure"].effect-arrival .rv-title{animation:treasureArrival .55s ease-out both}
+.stage-wrap .finale-screen{background:transparent}
+.stage-wrap #confetti-canvas{z-index:31;pointer-events:none}
+.reveal-intro{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;visibility:hidden;opacity:0;pointer-events:none;padding:70px 12px 74px}
+.reveal-intro.active{visibility:visible;opacity:1;pointer-events:auto}
+.intro-counter{position:absolute;left:18px;top:18px;color:#fff;background:#ffffff18;padding:6px 12px;border-radius:20px;border:1px solid #ffffff44;font-size:12px}
+.intro-close{position:absolute;right:18px;top:16px}
+.intro-art{position:relative;display:grid;place-items:center;width:clamp(110px,24vw,200px);aspect-ratio:1;flex-shrink:0}
+.intro-visual{font-size:clamp(70px,15vw,135px);line-height:1;color:#ffe4a3;text-shadow:0 0 28px #ffdb7a66}
+.intro-title{font-size:clamp(20px,4vw,34px);color:white;text-align:center;font-weight:750}
+.intro-skip{position:absolute;bottom:16px;background:#ffffff1c}
+.wheel-pointer,.chest-base,.chest-lid{display:none}
+.stage-wrap[data-effect="stage"] .reveal-intro.active .intro-visual{animation:stageStar .65s ease-out both}
+.stage-wrap[data-effect="roulette"] .reveal-intro .intro-visual{width:95%;height:95%;border:7px solid #f8d78c;border-radius:50%;background:repeating-conic-gradient(from 0deg,#f8d78c 0deg 45deg,#4f6b98 45deg 90deg);box-shadow:0 0 0 4px #223a59,0 8px 24px #0005}
+.stage-wrap[data-effect="roulette"] .reveal-intro.active .intro-visual{animation:wheelSpin 1.45s cubic-bezier(.14,.72,.19,1) both}
+.stage-wrap[data-effect="roulette"] .wheel-pointer{display:block;position:absolute;z-index:2;top:-2px;left:calc(50% - 13px);border-left:13px solid transparent;border-right:13px solid transparent;border-top:27px solid #fff}
+.stage-wrap[data-effect="treasure"] .chest-base{display:block;position:absolute;bottom:19%;width:88%;height:40%;border-radius:8px;background:linear-gradient(90deg,#c88d38 0 12%,#663b22 12% 88%,#c88d38 88%);border:3px solid #ffcf72;box-shadow:0 8px 20px #0005}
+.stage-wrap[data-effect="treasure"] .chest-lid{display:block;position:absolute;bottom:57%;width:88%;height:25%;border-radius:40px 40px 4px 4px;background:linear-gradient(180deg,#c78b42,#704320);border:3px solid #ffcf72;transform-origin:top center}
+.stage-wrap[data-effect="treasure"] .reveal-intro.active .chest-lid{animation:chestOpen 1.2s ease-in-out both}
+.stage-wrap[data-effect="treasure"] .intro-visual{position:relative;z-index:1;transform:translateY(-22%);font-size:clamp(65px,14vw,120px);opacity:0}
+.stage-wrap[data-effect="treasure"] .reveal-intro.active .intro-visual{animation:treasureLight 1.2s ease-out both}
+.stage-wrap[data-effect="festival"] .intro-art{border-radius:50%;background:radial-gradient(circle,#fee3b844,transparent 70%);border:2px solid #fde8b966}
+.stage-wrap[data-effect="festival"] .reveal-intro.active .intro-visual{animation:festivalStar .85s ease-out both}
+.stage-wrap.effect-still :is(.reveal-intro,.rv-title,.mp,.spotlight,.finale-title,.finale-sub,.finale-btn){animation:none!important;transition:none!important}
+@keyframes modeArrival{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes modeMember{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes festivalArrival{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes treasureArrival{from{transform:translateY(16px) scale(.95);opacity:0}to{transform:none;opacity:1}}
+@keyframes stageStar{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+@keyframes wheelSpin{from{transform:rotate(0deg)}to{transform:rotate(810deg)}}
+@keyframes chestOpen{0%,25%{transform:rotateX(0deg)}75%,100%{transform:rotateX(76deg)}}
+@keyframes treasureLight{0%,30%{opacity:0;transform:translateY(5%) scale(.6)}100%{opacity:1;transform:translateY(-55%) scale(1)}}
+@keyframes festivalStar{from{opacity:.35;transform:rotate(-25deg) scale(.72)}to{opacity:1;transform:rotate(0deg) scale(1)}}
+@media(max-width:800px){.reveal-mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:450px){.reveal-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.reveal-mode-card{padding:6px}.reveal-options .teacher-note{margin-left:0}.intro-art{width:112px}}
 </style>
 </head>
 <body>
@@ -565,7 +629,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
   <div id="tab-result" class="section">
     <div class="toolbar">
       <button class="btn" onclick="regenerate()">🔀 再シャッフル</button>
-      <button class="btn primary" onclick="switchTab('reveal');startReveal()" style="background:#534AB7;border-color:#534AB7">✨ 発表演出を開始</button>
+      <button class="btn primary" onclick="switchTab('reveal')" style="background:#534AB7;border-color:#534AB7">✨ 発表演出を選ぶ</button>
       <button class="btn" onclick="switchTab('export')">📄 出力</button>
       <span style="flex:1"></span>
       <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="teacher-gender" onchange="renderGroups()"> 先生用：性別を表示</label><span id="result-info" style="font-size:12px;color:var(--text2)"></span>
@@ -584,10 +648,20 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 
   <!-- ④ 発表演出 -->
   <div id="tab-reveal" class="section">
+    <div class="card reveal-settings"><div class="card-title">発表演出を選ぶ</div>
+      <p class="teacher-note">班分けの結果は変わりません。見せ方だけを選べます。</p>
+      <div class="reveal-mode-grid" role="group" aria-label="発表演出"><button type="button" class="reveal-mode-card" data-reveal-mode="stage" aria-pressed="true" onclick="setRevealMode('stage')"><span class="mode-preview preview-stage" aria-hidden="true"><span>✦</span></span><strong>スポットライト</strong><small>光に包まれて登場</small></button>
+<button type="button" class="reveal-mode-card" data-reveal-mode="roulette" aria-pressed="false" onclick="setRevealMode('roulette')"><span class="mode-preview preview-roulette" aria-hidden="true"><span>◉</span></span><strong>ルーレット</strong><small>回転するホイールで発表</small></button>
+<button type="button" class="reveal-mode-card" data-reveal-mode="treasure" aria-pressed="false" onclick="setRevealMode('treasure')"><span class="mode-preview preview-treasure" aria-hidden="true"><span>▣</span></span><strong>宝箱オープン</strong><small>宝箱からチームが登場</small></button>
+<button type="button" class="reveal-mode-card" data-reveal-mode="festival" aria-pressed="false" onclick="setRevealMode('festival')"><span class="mode-preview preview-festival" aria-hidden="true"><span>✶</span></span><strong>フェスティバル</strong><small>豪華な紙吹雪でお祝い</small></button>
+<button type="button" class="reveal-mode-card" data-reveal-mode="simple" aria-pressed="false" onclick="setRevealMode('simple')"><span class="mode-preview preview-simple" aria-hidden="true"><span>▤</span></span><strong>シンプル</strong><small>動き・音なしで即表示</small></button></div>
+      <div class="reveal-options"><label class="setting-check"><input type="checkbox" id="calm-mode" onchange="setCalm()"> 動きを控える</label><label class="setting-check"><input type="checkbox" id="reveal-sound" onchange="onRevealSoundChanged()"> 効果音（初期設定オフ）</label><span class="teacher-note" id="reveal-mode-label" role="status"></span></div>
+      <p class="teacher-note">点滅の強い演出は使いません。端末の「視覚効果を減らす」設定が有効な場合は即表示・無音になります。</p>
+    </div>
     <div class="toolbar" style="margin-bottom:14px">
       <button class="btn primary" onclick="startReveal()" style="background:#534AB7;border-color:#534AB7">▶ 演出スタート</button>
       <button class="btn" onclick="if(regenerate())startReveal()">🔀 再シャッフルして演出</button>
-      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="calm-mode" onchange="setCalm()"> 演出を控える</label><button class="btn" onclick="toggleStageFull()">全画面</button><span id="reveal-hint" style="font-size:12px;color:var(--text2);margin-left:4px"></span>
+      <button class="btn" onclick="toggleStageFull()">全画面</button><button class="btn" onclick="replayReveal()">現在の班を再演出</button><span id="reveal-hint" style="font-size:12px;color:var(--text2);margin-left:4px"></span>
     </div>
     <div class="stage-wrap" id="stage">
       <div class="stage-idle" id="stage-idle">
@@ -596,6 +670,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
       </div>
       <canvas id="confetti-canvas"></canvas>
       <div class="spotlight" id="spotlight" style="display:none"></div>
+      <div class="reveal-intro" id="reveal-intro"><span class="intro-counter" id="intro-number"></span><button type="button" class="stage-close intro-close" onclick="closeReveal()">✕ 閉じる</button><div class="intro-art" aria-hidden="true"><div class="wheel-pointer"></div><div class="intro-visual" id="intro-visual"></div><div class="chest-base"></div><div class="chest-lid"></div></div><div class="intro-title" id="intro-title"></div><button class="nav-btn intro-skip" id="intro-skip" onclick="finishRevealIntro(true)">すぐに結果を表示 →</button></div>
       <div class="reveal-screen" id="reveal-screen">
         <div class="color-bar" id="color-bar"></div>
         <div class="top-bar">
@@ -615,7 +690,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
       <div class="finale-screen" id="finale-screen">
         <div class="finale-title">🎉 完了！</div>
         <div class="finale-sub" id="finale-sub"></div>
-        <button class="finale-btn" onclick="closeReveal()">✓ 結果を確認</button>
+        <button class="finale-btn" id="finale-close" onclick="closeReveal()">✓ 結果を確認</button>
       </div>
     </div>
   </div>
@@ -890,6 +965,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 <script src="./backup-core.js"></script>
 <script src="./backup-ui.js"></script>
 <script src="./dashboard.js"></script>
+<script src="./reveal-effects.js"></script>
 <script>
 // ═══ CONSTANTS ═══
 const SAMPLE_NAMES=['山田太郎','鈴木花子','田中一郎','佐藤美咲','伊藤健二','渡辺由美','中村翔太','小林奈々','加藤大輔','吉田理恵','山口誠','松本優子','井上浩二','木村沙織','林謙一','斎藤実桜','清水義雄','山本千夏','森田勇気','池田真由','橋本拓也','石川光','宮本玲奈','坂本明','尾田恵美','杉山隆一','内田菜摘','前田大輝','長谷川瞳','藤田聡','岡田朱音','西村哲','安田彩香','高橋葵'];
@@ -914,7 +990,7 @@ let pairRules=[],pairPicks=[],previousGroups=[],roleAssignments=new Map(),lastRo
 const $=id=>document.getElementById(id);
 function rosterLabel(p){return (persons.indexOf(p)+1)+'　'+p.name}
 function clearDerived(){roleAssignments=new Map();lastRoleAssignments=null;$('role-status').textContent='';}
-function clearPrivateState(){backupClearSecrets();resetSeatPrivate();dutyClearPrivate();cleanClearPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
+function clearPrivateState(){resetRevealPreferences();backupClearSecrets();resetSeatPrivate();dutyClearPrivate();cleanClearPrivate();pairRules=[];pairPicks=[];previousGroups=[];clearDerived();$('avoid-repeat').checked=false;$('pair-kind-same').checked=true;$('role-export').checked=false;for(const c of document.querySelectorAll('[data-role-choice]'))c.checked=c.value==='班長';$('rule-search').value='';$('rule-status').textContent='';$('history-message').textContent='';renderHistory();}
 function invalidateOutputs(){$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'}}
 function renderHistory(){const prior=previousGroups.flat().length;$('history-state').textContent=prior?'前回の記録：'+prior+'名・'+previousGroups.length+'班（この画面のメモリのみ）':'前回の班分けは未記録';$('forget-history').disabled=!prior;$('avoid-repeat').disabled=!prior;if(!prior)$('avoid-repeat').checked=false;}
 function rememberGroups(){if(!groups.length)return;previousGroups=groups.map(g=>g.slice());renderHistory();$('history-message').textContent='現在の班分けを前回の記録として保持しました。次の生成から利用できます。';}
@@ -932,13 +1008,12 @@ function clearGroupRoles(){clearDerived();lastSwap=null;invalidateOutputs();rend
 function roleSuffix(p){return roleLabel(p)?'（'+roleLabel(p)+'）':''}
 function setRoleChoices(){clearDerived();lastSwap=null;invalidateOutputs();renderGroups()}
 function notice(message){const el=$('roster-notice');el.hidden=!message;el.textContent=message||''}
-function resetStage(){ $('reveal-screen').classList.remove('active');$('finale-screen').classList.remove('active');$('spotlight').style.display='none';$('stage-idle').style.display='block';$('rv-members').textContent='';$('rv-title').textContent='—';$('rv-count').textContent='';$('finale-sub').textContent='';stopConfetti();}
+function resetStage(){ cancelRevealEffect(); $('reveal-screen').classList.remove('active');$('finale-screen').classList.remove('active');$('spotlight').style.display='none';$('stage-idle').style.display='block';$('rv-members').textContent='';$('rv-title').textContent='—';$('rv-count').textContent='';$('finale-sub').textContent='';stopConfetti();}
 function invalidate(){groups=[];seatGroupsChanged();dutyGroupsChanged();pickedMember=null;lastSwap=null;clearDerived();$('generation-status').textContent='';resetStage();$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'};renderGroups();refreshTabs()}
 function refreshTabs(){refreshWorkspaceNavigation()}
 function appendRoster(list){if(!list.length){notice('名前が見つかりませんでした。名簿の列や見出しを確認してください。');return false}if(persons.length+list.length>500){notice('一度に扱える名簿は500人までです。現在の名簿は変更していません。');return false}persons.push(...list.map(p=>({...p,id:nextId++,absent:false})));renderNames();return true}
 function getPlan(){return planSizes(eligible().length,$('method').value,Number($('param').value),$('remainder-mode').value,Number($('min-size').value))}
-function setCalm(){document.body.classList.toggle('calm',$('calm-mode').checked);if($('calm-mode').checked)stopConfetti()}
-function calm(){return $('calm-mode').checked||matchMedia('(prefers-reduced-motion: reduce)').matches}
+function setCalm(){document.body.classList.toggle('calm',$('calm-mode').checked);syncRevealAccessibility()}
 async function toggleStageFull(){try{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen();else alert('この端末では全画面に対応していません。')}catch{alert('全画面に切り替えられませんでした。')}}
 function cancelSwap(){pickedMember=null;renderGroups()}
 function swapMembers(a,b){const x=groups[a[0]],y=groups[b[0]];[x[a[1]],y[b[1]]]=[y[b[1]],x[a[1]]];invalidateOutputs()}
@@ -1142,57 +1217,12 @@ function renderGroups(){
 }
 
 // ═══ REVEAL ═══
-function startReveal() {
-  if (!groups.length) { alert('先にグループを生成してください'); return; }
-  revealIdx = 0;
-  document.getElementById('stage-idle').style.display = 'none';
-  document.getElementById('spotlight').style.display = 'block';
-  document.getElementById('finale-screen').classList.remove('active');
-  buildDots(); showReveal(0);
-}
-
-function buildDots() {
-  $('progress-dots').textContent='';
-}
-
-function showReveal(idx){
-  if(!groups[idx])return;
-  revealIdx=idx;const screen=$('reveal-screen'),g=groups[idx],c=GROUP_ACCENT_COLORS[idx%GROUP_ACCENT_COLORS.length];
-  $('color-bar').style.background=c;$('counter-badge').textContent=(idx+1)+' / '+groups.length;
-  $('rv-title').textContent=getGroupName(idx);$('rv-count').textContent=g.length+'名';
-  $('rv-members').textContent='';g.forEach((p,i)=>{const el=document.createElement('div');el.className='mp';el.textContent=p.name+roleSuffix(p);el.style.animationDelay=Math.min(.35,i*.03)+'s';$('rv-members').append(el)});
-  $('nav-prev').disabled=idx===0;$('nav-next').textContent=idx===groups.length-1?'完了':'次へ →';
-  screen.classList.add('active');if(!calm())fireConfetti(c);
-}
-
-function navReveal(dir) {
-  const next = revealIdx + dir;
-  if (next < 0) return;
-  if (next >= groups.length) { showFinale(); return; }
-  showReveal(next);
-}
-
-function showFinale() {
-  document.getElementById('reveal-screen').classList.remove('active');
-  document.getElementById('spotlight').style.display = 'none';
-  document.getElementById('finale-sub').textContent = `${eligible().length}人を${groups.length}グループに分けました`;
-  document.getElementById('finale-screen').classList.add('active');
-  if(!calm())fireBigConfetti();
-}
-
-function closeReveal() {
-  document.getElementById('reveal-screen').classList.remove('active');
-  document.getElementById('finale-screen').classList.remove('active');
-  document.getElementById('spotlight').style.display = 'none';
-  document.getElementById('stage-idle').style.display = 'block';
-  stopConfetti();
-  switchTab('result');
-}
+// Presentation modes and lifecycle are implemented in reveal-effects.js.
 
 // ═══ CONFETTI ═══
-function makeParticles(canvas, accentColor, fromTop) {
+function makeParticles(canvas, accentColor, fromTop, amount) {
   const cols = ['#fff','#ffe566', accentColor,'rgba(255,255,255,.6)','#ffd700', accentColor+'bb'];
-  const count = fromTop ? 110 : 55;
+  const count = Math.min(240, Math.max(0, amount ?? (fromTop ? 110 : 55)));
   return Array.from({ length: count }, () => ({
     x: fromTop ? Math.random() * canvas.width : canvas.width * (.3 + Math.random() * .4),
     y: fromTop ? -10 : canvas.height * .3 + Math.random() * 30,
@@ -1212,18 +1242,18 @@ function initCanvas() {
   return canvas;
 }
 
-function fireConfetti(c) {
+function fireConfetti(c, amount=55) {
   const canvas = initCanvas();
-  confettiParticles = makeParticles(canvas, c, false);
+  confettiParticles = makeParticles(canvas, c, false, amount);
   if (confettiAnim) cancelAnimationFrame(confettiAnim);
-  animConfetti(canvas.getContext('2d'), canvas);
+  const ctx=canvas.getContext('2d');if(ctx)animConfetti(ctx, canvas);
 }
 
-function fireBigConfetti() {
+function fireBigConfetti(amount=110) {
   const canvas = initCanvas();
-  confettiParticles = makeParticles(canvas, '#7F77DD', true);
+  confettiParticles = makeParticles(canvas, '#7F77DD', true, amount);
   if (confettiAnim) cancelAnimationFrame(confettiAnim);
-  animConfetti(canvas.getContext('2d'), canvas);
+  const ctx=canvas.getContext('2d');if(ctx)animConfetti(ctx, canvas);
 }
 
 function animConfetti(ctx, canvas) {
@@ -1243,7 +1273,8 @@ function animConfetti(ctx, canvas) {
 function stopConfetti() {
   if (confettiAnim) cancelAnimationFrame(confettiAnim);
   const canvas = document.getElementById('confetti-canvas');
-  if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+  confettiAnim=null;confettiParticles=[];
 }
 
 // ═══ PDF COLOR ═══
@@ -1392,7 +1423,7 @@ for(const id of ['param','min-size','prefix','method','order','remainder-mode','
 $('gender-balance-toggle').setAttribute('aria-label','男女バランスを均等にする');
 $('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file-input').click()}});
 for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
-document.addEventListener('keydown',e=>{if(!$('tab-reveal').classList.contains('active')||!$('reveal-screen').classList.contains('active')||e.target.matches('input,textarea,select,button'))return;if(e.key==='ArrowRight')navReveal(1);if(e.key==='ArrowLeft')navReveal(-1);if(e.key==='Escape')closeReveal()});
+initRevealEffects();
 $('avoid-repeat').addEventListener('change',()=>{invalidate();updatePreview()});
 renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();renderCleanPlaces();renderCleaning();backupUpdatePanel();renderDashboard();refreshTabs();
 $('seat-project-dialog').addEventListener('close',()=>{$('seat-project-content').textContent=''});

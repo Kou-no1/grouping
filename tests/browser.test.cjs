@@ -58,7 +58,37 @@ const server=http.createServer((req,res)=>{
   ok(await page.evaluate(()=>groups.every(g=>g.length===4)&&ruleViolations(groups,pairRules).length===0),"conditional groups");
   ok(await page.locator("#group-step-nav").isVisible(),"contextual group navigation");
   await step("reveal");
+  const originalGroups=await page.evaluate(()=>JSON.stringify(groups.map(g=>g.map(p=>p.id))));
+  for(const mode of ["stage","roulette","treasure","festival","simple"]){
+   await page.locator('[data-reveal-mode="'+mode+'"]').click();
+   await page.locator('button[onclick="startReveal()"]').click();
+   ok(await page.locator("#reveal-screen").isVisible(),"reduced motion presentation "+mode);
+   ok(await page.locator("#stage").getAttribute("data-effect")===mode,"mode applied "+mode);
+   ok(await page.evaluate(()=>revealPhase==="shown"&&revealPending===null),"no intro timer in reduced mode");
+  }
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.locator('[data-reveal-mode="roulette"]').click();
   await page.locator('button[onclick="startReveal()"]').click();
+  ok(await page.locator("#reveal-intro").isVisible(),"roulette intro");
+  ok(!(await page.locator("#reveal-screen").isVisible()),"group hidden until reveal");
+  await page.locator("#intro-skip").click();
+  ok(await page.locator("#reveal-screen").isVisible(),"skip intro");
+  await page.locator("#nav-next").click();
+  ok(await page.locator("#reveal-intro").isVisible(),"next group intro");
+  await page.locator("#calm-mode").check();
+  ok(await page.locator("#reveal-screen").isVisible(),"calm cancels intro");
+  ok(await page.locator("#reveal-sound").isDisabled(),"calm disables sound");
+  await page.locator("#calm-mode").uncheck();
+  await page.locator('[data-reveal-mode="treasure"]').click();
+  await page.locator('button[onclick="replayReveal()"]').click();
+  await wait(()=>revealPhase==="shown");
+  ok(await page.locator("#reveal-screen").isVisible(),"timed treasure reveal");
+  await page.locator('[data-reveal-mode="festival"]').click();
+  await page.locator('button[onclick="replayReveal()"]').click();
+  await page.locator("#intro-skip").click();
+  ok(await page.evaluate(()=>JSON.stringify(groups.map(g=>g.map(p=>p.id))))===originalGroups,"effects never reshuffle");
+  await page.locator('[data-reveal-mode="simple"]').click();
+  await page.emulateMedia({reducedMotion:"reduce"});
   ok(await page.locator("#reveal-screen").isVisible(),"presentation");
   ok(await page.evaluate(()=>!document.querySelector("#rv-members").textContent.includes("固定")),"presentation no condition labels");
   await step("export");
