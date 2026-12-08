@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - rebuild/grouping-v2-20261207
+      - feature/seat-reveal-v32-20261208
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -33,6 +34,7 @@ jobs:
           node tests/backup-state.test.cjs
           node tests/dashboard.test.cjs
           node tests/reveal-effects.test.cjs
+          node tests/seat-reveal.test.cjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
