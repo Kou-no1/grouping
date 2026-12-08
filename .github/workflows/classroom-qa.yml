@@ -1,0 +1,29 @@
+name: Classroom release QA
+on:
+  push:
+    branches:
+      - rebuild/grouping-v2-20261207
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: grouping-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare local Excel vendor
+        run: bash scripts/prepare-vendor.sh
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Run release QA
+        run: bash scripts/qa.sh
+      - name: Build release candidate (no deploy)
+        run: bash scripts/build-release.sh
