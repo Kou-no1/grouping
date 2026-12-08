@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>グルーピングツール | まなびたね</title>
+<title>学級経営ナビ | まなびたね・グルーピングツール</title>
 <meta name="referrer" content="no-referrer">
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="./vendor/xlsx.full.min.js"></script>
 <script src="./grouping-core.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -313,30 +313,89 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 .backup-warning{padding:12px 14px;border:1px solid #d8b082;border-radius:10px;color:#764418;background:#fff7ed;margin:12px 0}
 .backup-warning p{font-size:13px;margin-top:6px}
 #backup-status:empty{display:none}
+
+/* v3.0 teacher workspace */
+:root{--bg:#f3f6fa;--text:#172c42;--text2:#40576d;--accent:#184e79;--border:#d4dee9}
+.app{max-width:1180px;padding:26px 20px 44px}
+.header{position:relative;margin-bottom:12px;padding:22px 24px;border-radius:18px;background:#173b59}
+.header h1{font-size:clamp(25px,4vw,35px)}.header p{max-width:72%}
+.workspace-header-count{position:absolute;right:22px;top:24px;background:#ffffff1a;border:1px solid #ffffff3b;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:650;color:#fff}
+.privacy{font-size:12px;margin:12px 0}
+.workspace-nav{margin:0 0 20px}.workspace-nav-main{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:5px;background:#e7edf4;border-radius:12px}
+.workspace-nav .tab{display:flex;align-items:center;justify-content:center;min-height:46px;line-height:1.25;padding:8px 5px;font-size:14px;white-space:normal;min-width:0}
+.workspace-nav .tab.active{background:#184e79;color:white;font-weight:700}
+.workspace-nav-steps{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 8px;border:1px solid var(--border);background:white;border-radius:12px;flex-wrap:wrap}
+.workspace-nav-steps[hidden]{display:none}.workspace-nav-steps span{font-size:12px;color:var(--text2);padding:0 4px}.workspace-nav-steps .tab{flex:1 1 90px;background:#f1f5f9}
+.workspace-hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:24px;background:white;border:1px solid var(--border);border-radius:18px}
+.workspace-eyebrow{font-size:12px;font-weight:700;letter-spacing:.07em;color:#47637d;margin-bottom:6px}
+.workspace-hero h2{font-size:clamp(25px,4vw,34px);line-height:1.2;font-weight:750;margin-bottom:8px}
+.workspace-lead{font-size:14px;color:var(--text2);line-height:1.6}
+.workspace-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.workspace-stats>div{padding:12px 14px;border-radius:12px;background:#edf3f8;display:flex;flex-direction:column;gap:2px}
+.workspace-stats span{font-size:13px;color:var(--text2)}.workspace-stats strong{font-size:clamp(21px,3.5vw,29px);color:#184e79;font-variant-numeric:tabular-nums}
+.workspace-label{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 10px;flex-wrap:wrap}
+.workspace-label h2{font-size:20px}.workspace-label p{font-size:13px;color:var(--text2)}
+.workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.workspace-card{display:flex;flex-direction:column;text-align:left;gap:8px;min-width:0;min-height:218px;padding:18px 20px;border:1px solid var(--border);border-radius:16px;background:white;color:#172c42;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.workspace-card:hover{border-color:var(--wc);background:#f9fbfd}.workspace-card:disabled{opacity:.55;cursor:not-allowed}
+.wc-blue{--wc:#185fa5;--wc-l:#e5f0fb}.wc-teal{--wc:#17685f;--wc-l:#e5f4f1}.wc-violet{--wc:#594b8a;--wc-l:#f0edf9}.wc-amber{--wc:#895c27;--wc-l:#f9f0e0}.wc-slate{--wc:#52657b;--wc-l:#edf2f7}
+.wc-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--wc-l);color:var(--wc);font-size:23px;font-weight:700}
+.workspace-card strong{font-size:19px;font-weight:750;line-height:1.35}.wc-description{font-size:14px;line-height:1.55;color:#40576d}
+.wc-status{margin-top:auto;font-size:12px;font-weight:650;color:var(--wc);overflow-wrap:anywhere}
+.wc-go{font-size:13px;font-weight:700;color:var(--wc)}
+.workspace-foot-card{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.workspace-foot-card h3{font-size:16px}
+.workspace-danger{color:#943b36;border-color:#c6a5a3}
+@media(max-width:850px){.workspace-nav-main{grid-template-columns:repeat(4,minmax(0,1fr))}.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.app{padding:10px 9px 25px}.header{padding:17px}.header p{max-width:100%}.workspace-header-count{position:static;display:inline-block;margin-top:8px;padding:3px 9px}.workspace-nav-main{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-nav .tab{font-size:13px}.workspace-hero{grid-template-columns:1fr;padding:16px;gap:12px}.workspace-hero>.btn{justify-content:center}.workspace-stats{gap:6px}.workspace-stats>div{padding:9px}.workspace-grid{gap:8px}.workspace-card{padding:13px 10px;min-height:205px;gap:6px}.workspace-card strong{font-size:16px}.wc-description{font-size:12px}.wc-icon{width:42px;height:42px;font-size:19px}.wc-status,.wc-go{font-size:12px}.workspace-label h2{font-size:18px}.workspace-nav-steps span{flex-basis:100%}.workspace-nav-steps .tab{flex-basis:40%}}
+@media(max-width:340px){.workspace-grid{grid-template-columns:1fr}.workspace-card{min-height:150px}}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="header">
-    <div class="brand">まなびたね ｜ 先生の道具箱</div><h1>グルーピングツール</h1>
-    <p>名簿から班分け・席替え、先生による微調整、教室で発表、印刷・保存まで。</p>
+    <div class="brand">まなびたね ｜ 先生の道具箱</div><h1>学級経営ナビ</h1><p>グルーピングツールから、毎日の学級運営へ。</p><span class="workspace-header-count" id="nav-count">0 / 0人出席</span>
   </div>
 
-  <div class="privacy">名簿・結果はこの画面のメモリ内で扱い、自動保存はしません。再読み込みで消去されます。必要な場合のみ「保存・復元」から暗号化ファイルを端末に保存できます。Excel用ライブラリは外部CDNから取得します。共有端末では終了後に名簿を消去してください。</div>
-  <div class="tabs" aria-label="操作ステップ">
-    <button class="tab active" onclick="switchTab('input')">① 名簿</button>
-    <button class="tab" onclick="switchTab('settings')">② 設定</button>
-    <button class="tab" onclick="switchTab('result')">③ 結果</button>
-    <button class="tab" onclick="switchTab('reveal')">④ 発表演出</button>
-    <button class="tab" onclick="switchTab('export')">⑤ 出力</button>
-    <button class="tab" onclick="switchTab('seats')">⑥ 座席表</button>
-    <button class="tab" onclick="switchTab('duties')">⑦ 係・当番</button>
-    <button class="tab" onclick="switchTab('cleaning')">⑧ 清掃計画</button>
-    <button class="tab" onclick="switchTab('backup')">⑨ 保存・復元</button>
-  </div>
+  <div class="privacy">名簿・結果はこの画面のメモリ内で扱い、自動保存はしません。再読み込みで消去されます。必要な場合のみ「保存・復元」から暗号化ファイルを端末に保存できます。Excelライブラリは同一サイトから読み込みます。共有端末では終了後に名簿を消去してください。</div>
+  
+  <nav class="workspace-nav" aria-label="学級経営ナビ">
+    <div class="workspace-nav-main">
+      <button class="tab active" data-nav-tab="home" onclick="switchTab('home')">ホーム</button>
+      <button class="tab" data-nav-tab="input" onclick="switchTab('input')">名簿</button>
+      <button class="tab" data-nav-tab="settings" onclick="switchTab('settings')">班分け</button>
+      <button class="tab" data-nav-tab="seats" onclick="switchTab('seats')">座席表</button>
+      <button class="tab" data-nav-tab="duties" onclick="switchTab('duties')">係・当番</button>
+      <button class="tab" data-nav-tab="cleaning" onclick="switchTab('cleaning')">清掃計画</button>
+      <button class="tab" data-nav-tab="backup" onclick="switchTab('backup')">保存・復元</button>
+    </div>
+    <div id="group-step-nav" class="workspace-nav-steps" hidden>
+      <span>班分けの手順</span><button class="tab" data-nav-tab="settings" onclick="switchTab('settings')">1 設定</button>
+      <button class="tab" data-nav-tab="result" onclick="switchTab('result')">2 結果</button>
+      <button class="tab" data-nav-tab="reveal" onclick="switchTab('reveal')">3 発表</button>
+      <button class="tab" data-nav-tab="export" onclick="switchTab('export')">4 出力</button>
+    </div>
+  </nav>
+
+  <section id="tab-home" class="section active" aria-labelledby="home-heading">
+    <div class="workspace-hero">
+      <div><div class="workspace-eyebrow">先生の道具箱　/　v3.0</div><h2 id="home-heading" tabindex="-1">今日の学級運営</h2><p id="home-roster-status" class="workspace-lead"></p></div>
+      <button type="button" class="btn primary" onclick="switchTab('input')">名簿を登録・確認する</button>
+      <div class="workspace-stats"><div><span>登録</span><strong id="home-registered">0人</strong></div><div><span>出席</span><strong id="home-present">0人</strong></div><div><span>欠席</span><strong id="home-absent">0人</strong></div></div>
+    </div>
+    <div class="workspace-label"><h2>使いたい機能を選ぶ</h2><p>名簿はすべての機能で共通です。</p></div>
+    <div class="workspace-grid">
+      <button type="button" class="workspace-card wc-blue" data-home-target="settings" onclick="openHomeTool('settings')"><span class="wc-icon" aria-hidden="true">班</span><strong>班分け</strong><span class="wc-description">ペア・活動班・体育チーム。人数と条件を選び、教室で発表。</span><span class="wc-status" id="home-group-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-teal" data-home-target="seats" onclick="openHomeTool('seats')"><span class="wc-icon" aria-hidden="true">席</span><strong>席替え・座席表</strong><span class="wc-description">教室の形、固定席、前方・後方を指定して配置。</span><span class="wc-status" id="home-seat-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-violet" data-home-target="duties" onclick="openHomeTool('duties')"><span class="wc-icon" aria-hidden="true">係</span><strong>日直・係・当番</strong><span class="wc-description">担当回数に配慮して抽選。確定した回数だけを記録。</span><span class="wc-status" id="home-duty-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-amber" data-home-target="cleaning" onclick="openHomeTool('cleaning')"><span class="wc-icon" aria-hidden="true">清</span><strong>清掃計画</strong><span class="wc-description">固定清掃班と担当場所を登録し、週ごとにローテーション。</span><span class="wc-status" id="home-clean-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-slate" data-home-target="input" onclick="openHomeTool('input')"><span class="wc-icon" aria-hidden="true">名</span><strong>名簿・出欠</strong><span class="wc-description">ファイル、貼り付け、手入力。出欠を全機能に反映。</span><span class="wc-status">名簿の管理</span><span class="wc-go" aria-hidden="true">開く →</span></button>
+      <button type="button" class="workspace-card wc-slate" data-home-target="backup" onclick="openHomeTool('backup')"><span class="wc-icon" aria-hidden="true">保</span><strong>保存・復元</strong><span class="wc-description">暗号化したバックアップ。別の日に続きから再開。</span><span class="wc-status" id="home-backup-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
+    </div>
+    <div class="card workspace-foot-card"><div><h3>データ管理</h3><p id="home-history-status" class="teacher-note"></p><p id="home-excel-status" class="teacher-note"></p><p class="teacher-note">先生専用画面には名簿や配慮条件が表示されます。児童には各機能の発表画面のみを提示してください。</p></div><div class="btn-group"><button class="btn" onclick="switchTab('backup')">保存・復元を開く</button><button class="btn workspace-danger" id="home-clear" onclick="clearNames()">名簿・履歴を全消去</button></div></div>
+  </section>
 
   <!-- ① 名簿 -->
-  <div id="tab-input" class="section active">
+  <div id="tab-input" class="section">
     <div class="card">
       <div class="card-title">名簿の読み込み</div>
       <div class="mode-toggle">
@@ -804,7 +863,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
       <p class="hint-box" id="backup-summary"></p><p class="teacher-note" id="backup-support"></p>
       <details><summary>バックアップに含まれる内容</summary><p class="teacher-note">名簿・出欠・班分け条件と結果・前回の班・役割・座席表と位置指定・当番の確定履歴・清掃班と確定計画。未確定の当番案・清掃案、交換の取り消し状態、印刷タイトルなど一時的な表示設定は含みません。復元時には現在のデータが置き換わります。</p></details>
       <div class="backup-warning"><strong>パスワードを忘れると復元できません。</strong><p>推測されにくい長いパスワードを使用し、バックアップファイルとは別に学校のルールに従って管理してください。</p></div>
-      <p class="teacher-note">アプリは暗号化ファイルを端末にダウンロードするのみで、クラウド同期・自動保存は行いません。Excelライブラリは外部CDNを利用しているため、実児童データで使う前に校内規程と配信環境を確認してください。</p>
+      <p class="teacher-note">アプリは暗号化ファイルを端末にダウンロードするのみで、クラウド同期・自動保存は行いません。Excelライブラリは同一サイトから読み込む構成です。実児童データで使う前に校内規程と配信環境を確認してください。</p>
     </div>
     <div class="card">
       <div class="card-title">暗号化して保存</div>
@@ -829,6 +888,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 <script src="./cleaning-ui.js"></script>
 <script src="./backup-core.js"></script>
 <script src="./backup-ui.js"></script>
+<script src="./dashboard.js"></script>
 <script>
 // ═══ CONSTANTS ═══
 const SAMPLE_NAMES=['山田太郎','鈴木花子','田中一郎','佐藤美咲','伊藤健二','渡辺由美','中村翔太','小林奈々','加藤大輔','吉田理恵','山口誠','松本優子','井上浩二','木村沙織','林謙一','斎藤実桜','清水義雄','山本千夏','森田勇気','池田真由','橋本拓也','石川光','宮本玲奈','坂本明','尾田恵美','杉山隆一','内田菜摘','前田大輝','長谷川瞳','藤田聡','岡田朱音','西村哲','安田彩香','高橋葵'];
@@ -873,7 +933,7 @@ function setRoleChoices(){clearDerived();lastSwap=null;invalidateOutputs();rende
 function notice(message){const el=$('roster-notice');el.hidden=!message;el.textContent=message||''}
 function resetStage(){ $('reveal-screen').classList.remove('active');$('finale-screen').classList.remove('active');$('spotlight').style.display='none';$('stage-idle').style.display='block';$('rv-members').textContent='';$('rv-title').textContent='—';$('rv-count').textContent='';$('finale-sub').textContent='';stopConfetti();}
 function invalidate(){groups=[];seatGroupsChanged();dutyGroupsChanged();pickedMember=null;lastSwap=null;clearDerived();$('generation-status').textContent='';resetStage();$('paper-output').textContent='';$('csv-preview').textContent='';$('csv-preview').style.display='none';for(const id of ['pdf-status','xl-status','csv-status']){$(id).textContent='';$(id).style.display='none'};renderGroups();refreshTabs()}
-function refreshTabs(){document.querySelectorAll('.tabs .tab').forEach((b,i)=>{b.disabled=i>=2&&i<=4&&!groups.length;b.setAttribute('aria-current',b.classList.contains('active')?'step':'false')})}
+function refreshTabs(){refreshWorkspaceNavigation()}
 function appendRoster(list){if(!list.length){notice('名前が見つかりませんでした。名簿の列や見出しを確認してください。');return false}if(persons.length+list.length>500){notice('一度に扱える名簿は500人までです。現在の名簿は変更していません。');return false}persons.push(...list.map(p=>({...p,id:nextId++,absent:false})));renderNames();return true}
 function getPlan(){return planSizes(eligible().length,$('method').value,Number($('param').value),$('remainder-mode').value,Number($('min-size').value))}
 function setCalm(){document.body.classList.toggle('calm',$('calm-mode').checked);if($('calm-mode').checked)stopConfetti()}
@@ -887,14 +947,19 @@ function undoSwap(){if(lastSwap){swapMembers(...lastSwap);seatGroupsChanged();du
 
 // ═══ TABS ═══
 function switchTab(name) {
-  const tabs = ['input','settings','result','reveal','export','seats','duties','cleaning','backup'];
+  if(!NAV_SECTIONS.includes(name))return;
+  if(backupBusy&&name!=='backup'){backupStatus('保存・復元の処理中です。完了してから移動してください。');return;}
   if(['result','reveal','export'].includes(name)&&!groups.length){name=persons.length?'settings':'input';}
   if(name!=='reveal'){resetStage();if(document.fullscreenElement===$('stage'))document.exitFullscreen?.().catch(()=>{});}
-  tabs.forEach((t, i) => {
-    document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
-    document.getElementById('tab-' + t).classList.toggle('active', t === name);
-  });
-  if (name === 'settings') { updateGenderSection(); renderRules(); updatePreview(); } if(name==='seats')seatRender(); if(name==='duties')renderDuty(); if(name==='cleaning')renderCleaning(); if(name==='backup')backupUpdatePanel(); else backupClearSecrets(); refreshTabs();
+  const old=document.querySelector('.section.active')?.id;
+  NAV_SECTIONS.forEach(t=>$('tab-'+t).classList.toggle('active',t===name));
+  if(name==='settings'){updateGenderSection();renderRules();updatePreview();}
+  if(name==='seats')seatRender();
+  if(name==='duties')renderDuty();
+  if(name==='cleaning')renderCleaning();
+  if(name==='backup')backupUpdatePanel();else backupClearSecrets();
+  refreshTabs();
+  if(old!=='tab-'+name&&name==='home')$('home-heading').focus({preventScroll:true});
 }
 
 function switchExport(name) {
@@ -916,8 +981,8 @@ function setMode(m) {
 
 // ═══ SAMPLE ═══
 function loadSample() {
-  if(persons.length&&!confirm('現在の名簿をサンプルで置き換えますか？'))return;
-  fileEpoch++; clearPrivateState();nextId=1;persons = SAMPLE_NAMES.map((n, i) => ({ name: n, gender: SAMPLE_GENDERS[i],id:nextId++,absent:false }));
+  if(persons.length&&!confirm('現在の名簿と履歴をサンプルで置き換えますか？'))return;
+  fileEpoch++; clearPrivateState();resetPrivateFields();nextId=1;persons = SAMPLE_NAMES.map((n, i) => ({ name: n, gender: SAMPLE_GENDERS[i],id:nextId++,absent:false }));
   renderNames();
 }
 
@@ -938,7 +1003,7 @@ async function readRosterFile(f){
   }catch(e){notice('名簿を読み込めませんでした。ファイル形式・文字コード・区切りを確認してください。')}
 }
 function parseExcelRoster(buffer){
-  if(typeof XLSX==='undefined'){notice('Excelライブラリを読み込めません。接続を確認するかCSVをご利用ください。');return}
+  if(typeof XLSX==='undefined'){notice('この配信にはExcelライブラリがありません。CSV・テキストをご利用ください。');return}
   const wb=XLSX.read(buffer,{type:'array',sheetRows:502});
   const ws=wb.Sheets[wb.SheetNames[0]];if(!ws){notice('シートが空です。');return}
   if(ws['!fullref']&&XLSX.utils.decode_range(ws['!fullref']).e.r>=502){notice('Excelの先頭シートが502行を超えています。必要な名簿（500名まで）だけのシートにしてください。途中まで取り込まず、現在の名簿を保持します。');return}
@@ -947,7 +1012,8 @@ function parseExcelRoster(buffer){
 function parseTextRoster(value){appendRoster(rosterRows(parseDelimited(value)))}
 function parsePaste(){const el=$('paste-input');try{if(appendRoster(rosterRows(parseDelimited(el.value))))el.value=''}catch(e){notice(e.message)}}
 function addManual(){const inp=$('manual-name'),v=inp.value.trim();if(v&&appendRoster([{name:v,gender:null}]))inp.value='';inp.focus()}
-function clearNames(){if(persons.length&&!confirm('名簿・班分け結果をすべて消去しますか？'))return;fileEpoch++;persons=[];clearPrivateState();nextId=1;$('paste-input').value='';$('manual-name').value='';$('file-input').value='';$('teacher-gender').checked=false;for(const [id,value] of [['prefix','グループ'],['pdf-title','グループ分け名簿'],['xl-title','グループ分け名簿'],['csv-title','グループ分け名簿'],['pdf-sub',''],['xl-sub','']])$(id).value=value;for(const id of ['pdf-gender','xl-gender','csv-gender']){$(id).value='hide';$(id).dispatchEvent(new Event('change'))}renderNames();switchTab('input')}
+function resetPrivateFields(){for(const id of ['paste-input','manual-name','file-input','rule-search','seat-person-search'])$(id).value='';$('teacher-gender').checked=false;$('role-export').checked=false;for(const [id,value] of [['prefix','グループ'],['pdf-title','グループ分け名簿'],['xl-title','グループ分け名簿'],['csv-title','グループ分け名簿'],['pdf-sub',''],['xl-sub','']])$(id).value=value;for(const id of ['pdf-gender','xl-gender','csv-gender'])syncBackupSelect(id,'hide');}
+function clearNames(){if(backupBusy)return;if(persons.length&&!confirm('名簿・班分け・座席・当番・清掃のデータをすべて消去しますか？ 保存済みのファイルは削除されません。'))return;fileEpoch++;persons=[];clearPrivateState();nextId=1;resetPrivateFields();renderNames();switchTab('home')}
 function removePerson(i){const removed=persons[i];persons.splice(i,1);pairRules=pairRules.filter(r=>r.a!==removed&&r.b!==removed);pairPicks=pairPicks.filter(p=>p!==removed);previousGroups=previousGroups.map(g=>g.filter(p=>p!==removed)).filter(g=>g.length);renderNames()}
 function cycleGender(i){const cur=persons[i].gender;persons[i].gender=cur===null?'m':cur==='m'?'f':null;renderNames();$('name-action-'+i)?.focus()}
 
@@ -1327,7 +1393,7 @@ $('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.
 for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
 document.addEventListener('keydown',e=>{if(!$('tab-reveal').classList.contains('active')||!$('reveal-screen').classList.contains('active')||e.target.matches('input,textarea,select,button'))return;if(e.key==='ArrowRight')navReveal(1);if(e.key==='ArrowLeft')navReveal(-1);if(e.key==='Escape')closeReveal()});
 $('avoid-repeat').addEventListener('change',()=>{invalidate();updatePreview()});
-renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();renderCleanPlaces();renderCleaning();backupUpdatePanel();
+renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();renderCleanPlaces();renderCleaning();backupUpdatePanel();renderDashboard();refreshTabs();
 $('seat-project-dialog').addEventListener('close',()=>{$('seat-project-content').textContent=''});
 $('duty-project-dialog').addEventListener('close',()=>{$('duty-project-content').textContent=''});
 $('clean-project-dialog').addEventListener('close',()=>{$('clean-project-content').textContent=''});

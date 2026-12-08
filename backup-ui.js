@@ -66,7 +66,7 @@ async function saveGroupingBackup(){
  if(password!==$("backup-confirm-password").value){backupStatus("確認用パスワードが一致しません。");return}
  try{backupPassword(password)}catch(e){backupStatus(e.message);return}
  if(!persons.length){backupStatus("名簿を登録してから保存してください。");return}
- backupBusy=true;backupUpdatePanel();backupClearSecrets();backupStatus("暗号化しています…");
+ backupBusy=true;fileEpoch++;backupUpdatePanel();refreshTabs();backupClearSecrets();backupStatus("暗号化しています…");
  try{
   const snapshot=snapshotGrouping();
   try{decodeGroupingSnapshot(snapshot,groupingBackupCore)}catch{throw Error("現在の設定に入力途中または不整合があります。人数・担当名・清掃場所などを確認してから保存してください。")}
@@ -76,7 +76,7 @@ async function saveGroupingBackup(){
   a.href=URL.createObjectURL(blob);a.download="grouping-"+day+".grouping-backup";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   backupStatus("暗号化バックアップのダウンロードを開始しました。学校で許可された保存先に保管してください。")
  }catch(e){backupStatus(e.message||"保存できませんでした。")}
- finally{password="";backupBusy=false;backupUpdatePanel()}
+ finally{password="";backupBusy=false;backupUpdatePanel();refreshTabs()}
 }
 async function restoreGroupingBackup(){
  if(backupBusy||!backupSupported())return;
@@ -84,7 +84,7 @@ async function restoreGroupingBackup(){
  if(!file){backupStatus("バックアップファイルを選択してください。");return}
  if(file.size>BACKUP_MAX){backupStatus("バックアップファイルは8MB以下にしてください。");return}
  try{backupPassword(password)}catch(e){backupStatus(e.message);return}
- backupBusy=true;backupUpdatePanel();backupClearSecrets();backupStatus("復号と内容検証をしています…");
+ backupBusy=true;fileEpoch++;backupUpdatePanel();refreshTabs();backupClearSecrets();backupStatus("復号と内容検証をしています…");
  try{
   const raw=await decryptGroupingBackup(await file.text(),password);
   const decoded=decodeGroupingSnapshot(raw,groupingBackupCore);
@@ -95,5 +95,5 @@ async function restoreGroupingBackup(){
   applyGroupingSnapshot(decoded);
   backupStatus("復元しました。内容を確認してから利用してください。")
  }catch(e){backupStatus(e.message||"復元できませんでした。")}
- finally{password="";backupBusy=false;backupClearSecrets();backupUpdatePanel()}
+ finally{password="";backupBusy=false;backupClearSecrets();backupUpdatePanel();refreshTabs()}
 }
