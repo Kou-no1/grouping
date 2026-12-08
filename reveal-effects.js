@@ -35,8 +35,8 @@ function cancelRevealEffect(){
  clearRevealTimer();stopRevealSound();revealPhase="idle";
  $("stage").classList.remove("effect-arrival");
 }
-function armRevealAudio(){
- if(!currentRevealProfile().sound)return;
+function armRevealAudio(enabled=currentRevealProfile().sound){
+ if(!enabled)return;
  try{
   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
   if(!Audio)return;

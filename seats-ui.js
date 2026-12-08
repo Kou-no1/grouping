@@ -6,9 +6,9 @@ function seatCoordinate(i){return "前から"+(Math.floor(i/seatState.cols)+1)+"
 function currentSeatLayout(){return seatLayout(seatState.rows,seatState.cols,[...seatState.blocked])}
 function seatOptions(){return {fixed:seatState.fixed,zones:seatState.zones,order:seatState.order,groups}}
 function seatMessage(message=""){ $("seat-status").textContent=message }
-function seatResultReset(message=""){seatState.seats=null;seatState.first=null;seatState.undo=null;if($("seat-project-dialog")?.open)$("seat-project-dialog").close();invalidateOutputs();seatMessage(message)}
+function seatResultReset(message=""){closeSeatReveal();seatState.seats=null;seatState.first=null;seatState.undo=null;if($("seat-project-dialog")?.open)$("seat-project-dialog").close();invalidateOutputs();seatMessage(message)}
 function resetSeatPrivate(){
- seatState.fixed.clear();seatState.zones.clear();seatState.selected=null;seatState.blocked.clear();seatState.mode="swap";seatState.order="random";seatState.rows=6;seatState.cols=6;
+ resetSeatRevealSettings();seatState.fixed.clear();seatState.zones.clear();seatState.selected=null;seatState.blocked.clear();seatState.mode="swap";seatState.order="random";seatState.rows=6;seatState.cols=6;
  $("seat-rows").value="6";$("seat-cols").value="6";$("seat-person-search").value="";$("seat-mode-swap").checked=true;$("seat-order-random").checked=true;
  seatResultReset();seatRender();
 }
@@ -71,13 +71,14 @@ function seatClick(i){
   else{
    const result=swapSeats(eligible(),layout,seatState.seats,seatState.first,i,seatOptions());seatState.first=null;
    if(!result){seatMessage("固定席または前方・後方の指定に反するため交換できません。");seatRender();return}
-   seatState.undo=seatState.seats.slice();seatState.seats=result;invalidateOutputs();seatMessage("座席を交換しました。");seatRender();
+   closeSeatReveal();seatState.undo=seatState.seats.slice();seatState.seats=result;invalidateOutputs();seatMessage("座席を交換しました。");seatRender();
   }
  }
  $("seat-cell-"+i)?.focus({preventScroll:true})
 }
-function undoSeatSwap(){if(!seatState.undo)return;seatState.seats=seatState.undo;seatState.undo=null;seatState.first=null;invalidateOutputs();seatMessage("直前の交換を戻しました。");seatRender()}
+function undoSeatSwap(){if(!seatState.undo)return;closeSeatReveal();seatState.seats=seatState.undo;seatState.undo=null;seatState.first=null;invalidateOutputs();seatMessage("直前の交換を戻しました。");seatRender()}
 function generateSeats(){
+ closeSeatReveal();
  try{const result=makeSeats(eligible(),currentSeatLayout(),seatOptions());if(!result.seats){seatResultReset(result.reason);seatRender();return}
   seatState.seats=result.seats;seatState.first=null;seatState.undo=null;seatState.mode="swap";$("seat-mode-swap").checked=true;invalidateOutputs();
   seatMessage("座席表を生成しました。すべての固定席と位置指定を満たしています。"+(seatState.order==="group"?"班ごとの近接は目安です。":""));seatRender();
@@ -104,7 +105,7 @@ function seatRender(){
  $("seat-capacity").classList.toggle("seat-shortage",layout.capacity<p.length);
  $("seat-mode-hint").textContent=seatState.mode==="block"?"使用しない席を選択／解除できます。":seatState.mode==="fixed"?"名簿から児童を選んで、固定したい席を押します。":"座席表生成後、移動したい席を2つ順に押します（空席への移動も可）。";
  $("seat-generate").disabled=!p.length;$("seat-undo").disabled=!seatState.undo;
- $("seat-project").disabled=!seatState.seats;$("seat-print").disabled=!seatState.seats;$("seat-csv").disabled=!seatState.seats;
+ syncSeatRevealAvailability();$("seat-project").disabled=!seatState.seats;$("seat-print").disabled=!seatState.seats;$("seat-csv").disabled=!seatState.seats;
  grid.textContent="";grid.style.setProperty("--seat-cols",layout.cols);
  const fixedAt=new Map([...seatState.fixed].map(([q,i])=>[i,q]));
  for(const slot of layout.slots){
