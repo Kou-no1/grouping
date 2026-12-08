@@ -25,12 +25,13 @@ function refreshWorkspaceNavigation(){
  const groupSteps=["settings","result","reveal","export"];
  const stepNav=$("group-step-nav");stepNav.hidden=!groupSteps.includes(active);
  for(const b of document.querySelectorAll("[data-nav-tab]")){
-  const target=b.dataset.navTab,sectionActive=target===active||(target==="settings"&&groupSteps.includes(active));
+  const target=b.dataset.navTab,sectionActive=target===active||(target==="settings"&&b.closest(".workspace-nav-main")&&groupSteps.includes(active));
   b.classList.toggle("active",sectionActive);
   b.setAttribute("aria-current",target===active?"page":sectionActive?"true":"false");
   b.disabled=(["result","reveal","export"].includes(target)&&!groups.length)||(backupBusy&&target!=="backup");
  }
  for(const b of document.querySelectorAll("[data-home-target]"))b.disabled=backupBusy;
+ $("nav-count").textContent=persons.filter(p=>!p.absent).length+" / "+persons.length+"人出席";
  if(active==="home")renderDashboard();
 }
 function openHomeTool(target){
