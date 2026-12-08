@@ -5,6 +5,7 @@ test -s vendor/xlsx.full.min.js && test -s vendor/SHEETJS-LICENSE.txt && test -s
 (cd vendor && sha256sum -c SHEETJS-SHA256.txt)
 node -e 'const x=require("./vendor/xlsx.full.min.js");if(x.version!=="0.20.3")throw Error("Unexpected Excel library version")'
 mkdir -p dist/vendor
+cp .nojekyll dist/
 cp index.html grouping-core.js seats-ui.js duties-ui.js cleaning-ui.js backup-core.js backup-ui.js dashboard.js reveal-effects.js dist/
 cp vendor/xlsx.full.min.js vendor/SHEETJS-LICENSE.txt vendor/SHEETJS-SOURCE.txt vendor/SHEETJS-SHA256.txt dist/vendor/
 if [[ -f vendor/SHEETJS-NOTICE.txt ]]; then cp vendor/SHEETJS-NOTICE.txt dist/vendor/; fi

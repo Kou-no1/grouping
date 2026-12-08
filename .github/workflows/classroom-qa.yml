@@ -19,8 +19,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Prepare local Excel vendor
-        run: bash scripts/prepare-vendor.sh
+      - name: Verify committed Excel vendor against pinned distribution
+        run: |
+          (cd vendor && sha256sum -c SHEETJS-SHA256.txt)
+          bash scripts/prepare-vendor.sh
+          git diff --exit-code -- vendor
       - name: Run Node and Web Crypto regressions
         run: |
           node tests/core.test.cjs
@@ -29,6 +32,7 @@ jobs:
           node tests/backup.test.cjs
           node tests/backup-state.test.cjs
           node tests/dashboard.test.cjs
+          node tests/reveal-effects.test.cjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
