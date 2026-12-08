@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>まなびたね 学級経営ナビ</title>
+<rect width="64" height="64" rx="14" fill="#173B59"/>
+<g fill="#9BDCD9">
+  <circle cx="16" cy="26" r="5.5"/><rect x="8" y="34" width="16" height="16" rx="7"/>
+  <circle cx="48" cy="26" r="5.5"/><rect x="40" y="34" width="16" height="16" rx="7"/>
+</g>
+<g fill="#FFFFFF">
+  <circle cx="32" cy="18.5" r="7.5"/><rect x="22" y="29" width="20" height="25" rx="9"/>
+</g>
+</svg>
