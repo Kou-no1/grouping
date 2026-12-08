@@ -1,0 +1,26 @@
+name: Capture backup tutorial screens
+on:
+  push:
+    branches: [tutorial/capture-backup-v31-20261208]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Capture synthetic backup walkthrough
+        run: node scripts/capture-backup-tutorial.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: backup-tutorial-frames
+          path: tutorial-capture/
+          if-no-files-found: error
+          retention-days: 1
