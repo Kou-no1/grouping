@@ -42,7 +42,7 @@ const server=http.createServer((req,res)=>{
   const workbook=XLSX.utils.book_new(),roster=[["氏名","性別"],...Array.from({length:12},(_,i)=>["架空児童"+(i+1),i%2?"女":"男"])];
   XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet(roster),"名簿");
   await nav("input");
-  await page.locator("#file-input").setInputFiles({name:"sample.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:XLSX.write(workbook,{type:"buffer",bookType:"xlsx"})});
+  await page.locator("#file-input").setInputFiles({name:"sample.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:Buffer.from(XLSX.write(workbook,{type:"array",bookType:"xlsx"}))});
   await wait(()=>persons.length===12);
   ok(await page.locator("#nav-count").textContent()==="12 / 12人出席","Excel import and nav count");
   await page.locator("#attendance-0").click();

@@ -37,3 +37,10 @@ jobs:
         run: bash scripts/qa.sh
       - name: Build release candidate (no deploy)
         run: bash scripts/build-release.sh
+      - name: Keep verified release bundle (no deploy)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: grouping-release-candidate
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
