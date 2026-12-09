@@ -1,0 +1,41 @@
+name: Render tutorial MP4s (development only)
+on:
+  push:
+    branches: [feature/seat-reveal-v33-20261209]
+    paths: ['scripts/render-tutorials.cjs', '.github/workflows/render-tutorials.yml']
+permissions:
+  contents: write
+jobs:
+  render:
+    if: github.repository == 'Kou-no1/grouping' && github.ref == 'refs/heads/feature/seat-reveal-v33-20261209'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+      - name: Install browser and video tools
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - name: Generate nine videos with synthetic data
+        run: |
+          node scripts/render-tutorials.cjs
+          node tests/tutorials.test.cjs
+      - name: Commit only verified videos to development branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tutorials/*.mp4 tutorials/manifest.json
+          git diff --cached --stat
+          git diff --cached --quiet && exit 0
+          git commit -m 'Add nine verified captioned tutorial videos'
+          git push origin HEAD:refs/heads/feature/seat-reveal-v33-20261209
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: grouping-tutorial-videos
+          path: tutorials/
+          if-no-files-found: error
+          retention-days: 14

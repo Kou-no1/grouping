@@ -5,7 +5,7 @@ const http=require("node:http");
 const {chromium}=require("playwright");
 const XLSX=require("../vendor/xlsx.full.min.js");
 const root=path.resolve(__dirname,"..");
-const mime={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".txt":"text/plain; charset=utf-8"};
+const mime={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".txt":"text/plain; charset=utf-8",".mp4":"video/mp4",".json":"application/json"};
 let checks=0;
 function ok(v,m){assert.ok(v,m);checks++}
 const server=http.createServer((req,res)=>{
@@ -33,6 +33,18 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+"/",{waitUntil:"load"});
   await wait(()=>document.querySelector("#home-registered").textContent==="0人");
   ok(await page.locator("#tab-home").isVisible(),"home is default");
+  ok(await page.locator("#guide-video").getAttribute("src")===null,"tutorial not loaded initially");
+  await page.locator('#tab-home [data-guide="01_roster"]').click();
+  ok(await page.locator("#guide-dialog").isVisible(),"tutorial dialog");
+  ok(await page.locator("#guide-video").getAttribute("src")==="./tutorials/01_roster.mp4","local tutorial source");
+  await page.locator("#guide-dialog summary").click();
+  await page.locator('[data-guide-choice="09_seat_reveal"]').click();
+  ok(await page.locator("#guide-video").getAttribute("src")==="./tutorials/09_seat_reveal.mp4","switch tutorial");
+  ok(await page.locator("#guide-download").getAttribute("href")==="./tutorials/09_seat_reveal.mp4","download link");
+  const canPlay=await page.locator("#guide-video").evaluate(v=>v.canPlayType('video/mp4; codecs="avc1.42E01E"'));
+  if(canPlay){await page.locator("#guide-video").evaluate(v=>{v.preload="metadata";v.load()});await page.waitForFunction(()=>document.querySelector("#guide-video").readyState>=1,null,{timeout:15000});ok(await page.locator("#guide-video").evaluate(v=>v.duration>5),"video metadata loaded")}
+  await page.locator("#guide-close").click();
+  ok(await page.locator("#guide-video").getAttribute("src")===null,"close unloads video");
   for(const width of [320,375,768,1440]){
    await page.setViewportSize({width,height:900});
    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"home overflow "+width);

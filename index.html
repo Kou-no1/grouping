@@ -504,6 +504,20 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 .sr-stage-choices .sr-button{flex:1 1 130px}
 .sr-options-panel small{display:block;margin-top:10px;color:var(--sr-muted);font-size:11px}
 @media(max-width:460px){.sr-grid.sr-fit{grid-template-columns:repeat(var(--sr-cols,6),minmax(36px,1fr));grid-template-rows:repeat(var(--sr-rows,6),minmax(33px,1fr))}.sr-options-panel{bottom:170px;max-height:48%;padding:10px}.sr-stage-choices .sr-button{flex-basis:100px}}
+
+/* v3.4: on-demand, same-origin tutorial library */
+.guide-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#eaf2f9;border:1px solid #c8d9e7;border-radius:12px;margin-bottom:14px;color:#173b59}
+.guide-link{min-height:44px;background:#fff;border-color:#a6bed2;color:#184e79;font-weight:700;white-space:normal}
+#guide-dialog{position:fixed;inset:0;margin:auto;width:min(880px,96vw);max-width:96vw;max-height:95dvh;overflow:auto;background:white;color:#172c42;border:1px solid #c3d1df;border-radius:16px;padding:16px}
+#guide-dialog::backdrop{background:#10273cdd}
+.guide-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.guide-head h2{font-size:clamp(18px,3vw,24px);line-height:1.35}
+#guide-video{display:block;width:100%;max-height:55vh;aspect-ratio:16/9;background:#173b59;border-radius:9px;margin:12px 0}
+#guide-download{color:#184e79;font-weight:650;text-decoration:underline}
+.guide-index{margin-top:14px}.guide-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+.guide-choice{display:flex;flex-direction:column;align-items:flex-start;white-space:normal;text-align:left;min-height:55px;gap:3px}
+.guide-choice small{font-size:11px;color:#40576d}.guide-choice[aria-pressed=true]{background:#e6f0f8;border:2px solid #184e79}
+@media(max-width:450px){.guide-list{grid-template-columns:1fr}.guide-bar{padding:8px}.guide-bar strong{font-size:13px}#guide-dialog{padding:12px}}
+@media print{#guide-dialog,.guide-bar,.guide-link{display:none!important}}
 </style>
 </head>
 <body>
@@ -534,11 +548,11 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 
   <section id="tab-home" class="section active" aria-labelledby="home-heading">
     <div class="workspace-hero">
-      <div><div class="workspace-eyebrow">先生の道具箱　/　v3.3</div><h2 id="home-heading" tabindex="-1">今日の学級運営</h2><p id="home-roster-status" class="workspace-lead"></p></div>
+      <div><div class="workspace-eyebrow">先生の道具箱　/　v3.4</div><h2 id="home-heading" tabindex="-1">今日の学級運営</h2><p id="home-roster-status" class="workspace-lead"></p></div>
       <button type="button" class="btn primary" onclick="switchTab('input')">名簿を登録・確認する</button>
       <div class="workspace-stats"><div><span>登録</span><strong id="home-registered">0人</strong></div><div><span>出席</span><strong id="home-present">0人</strong></div><div><span>欠席</span><strong id="home-absent">0人</strong></div></div>
     </div>
-    <div class="workspace-label"><h2>使いたい機能を選ぶ</h2><p>名簿はすべての機能で共通です。</p></div>
+    <div class="workspace-label"><h2>使いたい機能を選ぶ</h2><button type="button" class="btn guide-link" data-guide="01_roster" onclick="openTutorial('01_roster')">▶ 使い方動画・全9本</button><p>名簿はすべての機能で共通です。</p></div>
     <div class="workspace-grid">
       <button type="button" class="workspace-card wc-blue" data-home-target="settings" onclick="openHomeTool('settings')"><span class="wc-icon" aria-hidden="true">班</span><strong>班分け</strong><span class="wc-description">ペア・活動班・体育チーム。人数と条件を選び、教室で発表。</span><span class="wc-status" id="home-group-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
       <button type="button" class="workspace-card wc-teal" data-home-target="seats" onclick="openHomeTool('seats')"><span class="wc-icon" aria-hidden="true">席</span><strong>席替え・座席表</strong><span class="wc-description">教室の形、固定席、前方・後方を指定して配置。</span><span class="wc-status" id="home-seat-status"></span><span class="wc-go" aria-hidden="true">開く →</span></button>
@@ -552,6 +566,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 
   <!-- ① 名簿 -->
   <div id="tab-input" class="section">
+    <div class="guide-bar"><strong>名簿・出欠管理</strong><button type="button" class="btn guide-link" data-guide="01_roster" onclick="openTutorial('01_roster')">▶ 動画で使い方を見る</button></div>
     <div class="card">
       <div class="card-title">名簿の読み込み</div>
       <div class="mode-toggle">
@@ -612,6 +627,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 
   <!-- ② 設定 -->
   <div id="tab-settings" class="section">
+    <div class="guide-bar"><strong>条件付き班分け</strong><button type="button" class="btn guide-link" data-guide="02_grouping" onclick="openTutorial('02_grouping')">▶ 動画で使い方を見る</button></div>
     <div class="card"><div class="card-title">活動別のかんたん設定</div><div class="choice-set"><button class="btn" onclick="applyGroupPreset('pair')">ペア学習（2人目安）</button><button class="btn" onclick="applyGroupPreset('class')">班活動（4人目安）</button><button class="btn" onclick="applyGroupPreset('sport')">体育（4チーム目安）</button><button class="btn" onclick="applyGroupPreset('clean')">清掃（6班目安）</button></div><p class="teacher-note" id="preset-status">人数・班数をすばやく設定。必要に応じて変更できます。</p></div>
     <div class="card">
       <div class="card-title">グループ設定</div>
@@ -718,6 +734,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 
   <!-- ③ 結果 -->
   <div id="tab-result" class="section">
+    <div class="guide-bar"><strong>班分け結果</strong><button type="button" class="btn guide-link" data-guide="02_grouping" onclick="openTutorial('02_grouping')">▶ 動画で使い方を見る</button></div>
     <div class="toolbar">
       <button class="btn" onclick="regenerate()">🔀 再シャッフル</button>
       <button class="btn primary" onclick="switchTab('reveal')" style="background:#534AB7;border-color:#534AB7">✨ 発表演出を選ぶ</button>
@@ -739,6 +756,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 
   <!-- ④ 発表演出 -->
   <div id="tab-reveal" class="section">
+    <div class="guide-bar"><strong>班分けの発表演出</strong><button type="button" class="btn guide-link" data-guide="03_reveal" onclick="openTutorial('03_reveal')">▶ 動画で使い方を見る</button></div>
     <div class="card reveal-settings"><div class="card-title">発表演出を選ぶ</div>
       <p class="teacher-note">班分けの結果は変わりません。見せ方だけを選べます。</p>
       <div class="reveal-mode-grid" role="group" aria-label="発表演出"><button type="button" class="reveal-mode-card" data-reveal-mode="stage" aria-pressed="true" onclick="setRevealMode('stage')"><span class="mode-preview preview-stage" aria-hidden="true"><span>✦</span></span><strong>スポットライト</strong><small>光に包まれて登場</small></button>
@@ -788,6 +806,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 
   <!-- ⑤ 出力 -->
   <div id="tab-export" class="section">
+    <div class="guide-bar"><strong>PDF・Excel・CSV出力</strong><button type="button" class="btn guide-link" data-guide="04_export" onclick="openTutorial('04_export')">▶ 動画で使い方を見る</button></div>
     <div class="card"><label class="setting-check"><input type="checkbox" id="role-export" onchange="invalidateOutputs()"> 班長・係も出力する</label><p class="teacher-note">欠席者・条件・前回の記録は出力しません。</p></div><div class="export-tabs">
       <button class="export-tab active" onclick="switchExport('pdf')">📄 PDF</button>
       <button class="export-tab" onclick="switchExport('excel')">📊 Excel (.xlsx)</button>
@@ -920,6 +939,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
   </div>
 
   <div id="tab-seats" class="section">
+    <div class="guide-bar"><strong>席替え・座席表</strong><button type="button" class="btn guide-link" data-guide="05_seating" onclick="openTutorial('05_seating')">▶ 動画で使い方を見る</button></div>
     <div class="card">
       <div class="card-title">教室の座席表</div>
       <p class="teacher-note">名簿の出席者を使用します。児童が黒板を見た向きで、上が前方・左が教室の左です。班分けとは別に作成できます。</p>
@@ -954,7 +974,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
       <div class="btn-group"><button class="btn primary" id="seat-generate" onclick="generateSeats()">座席表を生成／再抽選</button><button class="btn" id="seat-undo" onclick="undoSeatSwap()" disabled>↶ 交換を戻す</button></div>
 
       <section class="sr-setup" aria-labelledby="seat-reveal-settings-heading">
-        <div class="sr-setup-header"><div><h3 id="seat-reveal-settings-heading">席替え発表・1人ずつ抽選演出</h3><p class="teacher-note">座席表を先に作り、演出で一人ずつ公開します。固定席・配慮条件は児童向け画面に表示しません。</p></div></div>
+        <div class="sr-setup-header"><div><h3 id="seat-reveal-settings-heading">席替え発表・1人ずつ抽選演出</h3><button type="button" class="btn guide-link" data-guide="09_seat_reveal" onclick="openTutorial('09_seat_reveal')">▶ 席替え発表の動画を見る</button><p class="teacher-note">座席表を先に作り、演出で一人ずつ公開します。固定席・配慮条件は児童向け画面に表示しません。</p></div></div>
         <div class="sr-mode-grid" role="group" aria-label="席替えの演出"><label class="sr-mode-card"><input type="radio" name="seat-reveal-mode" id="seat-reveal-mode-festival" value="festival" checked><span class="sr-mode-preview sr-preview-festival" aria-hidden="true">🎉</span><strong>フェスティバル</strong><small>紙吹雪でお祝い</small></label><label class="sr-mode-card"><input type="radio" name="seat-reveal-mode" id="seat-reveal-mode-stage" value="stage"><span class="sr-mode-preview sr-preview-stage" aria-hidden="true">✦</span><strong>スポットライト</strong><small>決まった席が光る</small></label><label class="sr-mode-card"><input type="radio" name="seat-reveal-mode" id="seat-reveal-mode-roulette" value="roulette"><span class="sr-mode-preview sr-preview-roulette" aria-hidden="true">◉</span><strong>ルーレット</strong><small>ホイールが回転</small></label><label class="sr-mode-card"><input type="radio" name="seat-reveal-mode" id="seat-reveal-mode-shuffle" value="shuffle"><span class="sr-mode-preview sr-preview-shuffle" aria-hidden="true">?</span><strong>シャッフル抽選</strong><small>抽選カードが動く</small></label><label class="sr-mode-card"><input type="radio" name="seat-reveal-mode" id="seat-reveal-mode-simple" value="simple"><span class="sr-mode-preview sr-preview-simple" aria-hidden="true">▤</span><strong>シンプル</strong><small>動きなしで表示</small></label></div>
         <p class="lbl">発表する順番（座席配置は変更されません）</p><div class="choice-set" role="group" aria-label="発表順">
           <label><input type="radio" name="seat-reveal-order" id="seat-reveal-order-random" value="random" checked>ランダム</label>
@@ -992,6 +1012,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
   </dialog>
 
   <div id="tab-duties" class="section">
+    <div class="guide-bar"><strong>日直・係・当番</strong><button type="button" class="btn guide-link" data-guide="06_duties" onclick="openTutorial('06_duties')">▶ 動画で使い方を見る</button></div>
     <div class="card">
       <div class="card-title">係・当番ローテーション</div>
       <p class="teacher-note">過去の担当回数をもとに、次の当番を編成します。履歴は用途別に、この画面を開いている間だけ保持します。</p>
@@ -1027,6 +1048,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
   <dialog id="duty-project-dialog" aria-label="児童向け当番一覧"><div class="seat-project-head"><h2>当番一覧</h2><button class="btn" onclick="document.getElementById('duty-project-dialog').close()">閉じる</button></div><div id="duty-project-content"></div></dialog>
 
   <div id="tab-cleaning" class="section">
+    <div class="guide-bar"><strong>清掃計画</strong><button type="button" class="btn guide-link" data-guide="07_cleaning" onclick="openTutorial('07_cleaning')">▶ 動画で使い方を見る</button></div>
     <div class="card">
       <div class="card-title">清掃班を登録</div>
       <p class="teacher-note">班分けの結果を固定の清掃班として登録します。別の授業で班分けをやり直しても、清掃班は変わりません。長期計画のため全員が所属する班を登録してください。</p>
@@ -1056,6 +1078,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
   <dialog id="clean-project-dialog" aria-label="児童向け清掃計画"><div class="seat-project-head"><h2>清掃場所ローテーション</h2><button class="btn" onclick="document.getElementById('clean-project-dialog').close()">閉じる</button></div><div class="duty-table-scroll" id="clean-project-content"></div></dialog>
 
   <div id="tab-backup" class="section">
+    <div class="guide-bar"><strong>暗号化バックアップ・復元</strong><button type="button" class="btn guide-link" data-guide="08_backup" onclick="openTutorial('08_backup')">▶ 動画で使い方を見る</button></div>
     <div class="card">
       <div class="card-title">保存・復元（先生専用）</div>
       <p class="teacher-note">学校で認められた端末・保管先でのみ利用してください。個人情報を含むため自動保存はしません。必要な時だけパスワードで暗号化したファイルを作成します。</p>
@@ -1081,6 +1104,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
   </div>
 </div>
 
+<dialog id="guide-dialog" class="guide-dialog" aria-labelledby="guide-title"><div class="guide-head"><div><span class="teacher-note">まなびたね ｜ 操作ガイド</span><h2 id="guide-title"></h2></div><button type="button" id="guide-close" class="btn" onclick="closeTutorial()">閉じる</button></div><p class="teacher-note">音声なし・テロップ付き。説明には架空の名簿を使用しています。</p><video id="guide-video" controls playsinline preload="none" aria-label="操作説明動画"></video><p id="guide-status" role="status" class="teacher-note">再生ボタンを押してください。</p><p><a id="guide-download" download>MP4を保存する</a></p><details class="guide-index"><summary>ほかの使い方動画（全9本）</summary><div class="guide-list"><button type="button" class="btn guide-choice" data-guide-choice="01_roster" onclick="openTutorial('01_roster')"><strong>名簿・出欠管理</strong><small>名簿の貼り付け、登録、欠席の設定</small></button><button type="button" class="btn guide-choice" data-guide-choice="02_grouping" onclick="openTutorial('02_grouping')"><strong>条件付き班分け</strong><small>人数・同じ班／別の班の条件・生成</small></button><button type="button" class="btn guide-choice" data-guide-choice="03_reveal" onclick="openTutorial('03_reveal')"><strong>班分けの発表演出</strong><small>演出を選び、班を順に発表</small></button><button type="button" class="btn guide-choice" data-guide-choice="04_export" onclick="openTutorial('04_export')"><strong>PDF・Excel・CSV出力</strong><small>印刷、Excel・CSVの保存</small></button><button type="button" class="btn guide-choice" data-guide-choice="05_seating" onclick="openTutorial('05_seating')"><strong>席替え・座席表</strong><small>教室の形・固定席・前方指定</small></button><button type="button" class="btn guide-choice" data-guide-choice="06_duties" onclick="openTutorial('06_duties')"><strong>日直・係・当番</strong><small>当番案の作成と確定・履歴</small></button><button type="button" class="btn guide-choice" data-guide-choice="07_cleaning" onclick="openTutorial('07_cleaning')"><strong>清掃計画</strong><small>清掃班と場所のローテーション</small></button><button type="button" class="btn guide-choice" data-guide-choice="08_backup" onclick="openTutorial('08_backup')"><strong>暗号化バックアップ・復元</strong><small>パスワードを使って保存・復元</small></button><button type="button" class="btn guide-choice" data-guide-choice="09_seat_reveal" onclick="openTutorial('09_seat_reveal')"><strong>1人ずつ席替え発表</strong><small>ルーレット・発表順・自動進行・完成版</small></button></div></details></dialog>
 <div id="paper-output" aria-hidden="true"></div><style id="paper-page-style"></style>
 <script src="./seats-ui.js"></script>
 <script src="./duties-ui.js"></script>
@@ -1090,6 +1114,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 <script src="./dashboard.js"></script>
 <script src="./reveal-effects.js"></script>
 <script src="./seat-reveal.js"></script>
+<script src="./tutorials.js"></script>
 <script>
 // ═══ CONSTANTS ═══
 const SAMPLE_NAMES=['山田太郎','鈴木花子','田中一郎','佐藤美咲','伊藤健二','渡辺由美','中村翔太','小林奈々','加藤大輔','吉田理恵','山口誠','松本優子','井上浩二','木村沙織','林謙一','斎藤実桜','清水義雄','山本千夏','森田勇気','池田真由','橋本拓也','石川光','宮本玲奈','坂本明','尾田恵美','杉山隆一','内田菜摘','前田大輝','長谷川瞳','藤田聡','岡田朱音','西村哲','安田彩香','高橋葵'];
@@ -1548,7 +1573,7 @@ for(const id of ['param','min-size','prefix','method','order','remainder-mode','
 $('gender-balance-toggle').setAttribute('aria-label','男女バランスを均等にする');
 $('dropzone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file-input').click()}});
 for(const el of document.querySelectorAll('.color-opt')){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',el.classList.contains('selected')?'true':'false');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectColor(el)}})}
-initRevealEffects();initSeatReveal();
+initRevealEffects();initSeatReveal();initTutorials();
 $('avoid-repeat').addEventListener('change',()=>{invalidate();updatePreview()});
 renderRules();renderHistory();refreshTabs();updatePreview();seatRender();renderDutyTasks();renderDuty();renderCleanPlaces();renderCleaning();backupUpdatePanel();renderDashboard();refreshTabs();
 $('seat-project-dialog').addEventListener('close',()=>{$('seat-project-content').textContent=''});
