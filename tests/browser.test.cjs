@@ -13,7 +13,16 @@ const server=http.createServer((req,res)=>{
  const file=path.resolve(root,"."+decodeURIComponent(url.pathname==="/" ? "/index.html":url.pathname));
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
  res.setHeader("Content-Type",mime[path.extname(file)]||"application/octet-stream");
- fs.createReadStream(file).pipe(res);
+ const size=fs.statSync(file).size;
+ if(file.endsWith(".mp4")){
+  res.setHeader("Accept-Ranges","bytes");
+  const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||"");
+  if(match){const start=Number(match[1]),end=match[2]?Math.min(size-1,Number(match[2])):size-1;
+   if(start>end||start>=size){res.writeHead(416,{"Content-Range":"bytes */"+size});res.end();return}
+   res.writeHead(206,{"Content-Range":"bytes "+start+"-"+end+"/"+size,"Content-Length":end-start+1});fs.createReadStream(file,{start,end}).pipe(res);return
+  }
+ }
+ res.setHeader("Content-Length",size);fs.createReadStream(file).pipe(res);
 });
 (async()=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
@@ -36,6 +45,7 @@ const server=http.createServer((req,res)=>{
   ok(await page.locator("#guide-video").getAttribute("src")===null,"tutorial not loaded initially");
   await page.locator('#tab-home [data-guide="01_roster"]').click();
   ok(await page.locator("#guide-dialog").isVisible(),"tutorial dialog");
+  for(const item of Object.values(require("../tutorials.js"))){const response=await context.request.get(origin+"/"+item.file,{headers:{Range:"bytes=0-1023"}});ok(response.status()===206&&response.headers()["content-type"]==="video/mp4"&&(await response.body()).length===1024,"same-origin video range "+item.file)}
   ok(await page.locator("#guide-video").getAttribute("src")==="./tutorials/01_roster.mp4","local tutorial source");
   await page.locator("#guide-dialog summary").click();
   await page.locator('[data-guide-choice="09_seat_reveal"]').click();
