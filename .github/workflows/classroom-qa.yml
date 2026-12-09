@@ -4,6 +4,7 @@ on:
     branches:
       - rebuild/grouping-v2-20261207
       - feature/seat-reveal-v32-20261208
+      - feature/seat-reveal-v33-20261209
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -39,6 +40,7 @@ jobs:
         run: |
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
       - name: Run release QA
         run: bash scripts/qa.sh
       - name: Build release candidate (no deploy)

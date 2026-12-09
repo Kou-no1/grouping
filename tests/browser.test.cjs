@@ -5,7 +5,7 @@ const http=require("node:http");
 const {chromium}=require("playwright");
 const XLSX=require("../vendor/xlsx.full.min.js");
 const root=path.resolve(__dirname,"..");
-const mime={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".txt":"text/plain; charset=utf-8"};
+const mime={".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".txt":"text/plain; charset=utf-8",".mp4":"video/mp4",".json":"application/json"};
 let checks=0;
 function ok(v,m){assert.ok(v,m);checks++}
 const server=http.createServer((req,res)=>{
@@ -13,7 +13,16 @@ const server=http.createServer((req,res)=>{
  const file=path.resolve(root,"."+decodeURIComponent(url.pathname==="/" ? "/index.html":url.pathname));
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
  res.setHeader("Content-Type",mime[path.extname(file)]||"application/octet-stream");
- fs.createReadStream(file).pipe(res);
+ const size=fs.statSync(file).size;
+ if(file.endsWith(".mp4")){
+  res.setHeader("Accept-Ranges","bytes");
+  const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||"");
+  if(match){const start=Number(match[1]),end=match[2]?Math.min(size-1,Number(match[2])):size-1;
+   if(start>end||start>=size){res.writeHead(416,{"Content-Range":"bytes */"+size});res.end();return}
+   res.writeHead(206,{"Content-Range":"bytes "+start+"-"+end+"/"+size,"Content-Length":end-start+1});fs.createReadStream(file,{start,end}).pipe(res);return
+  }
+ }
+ res.setHeader("Content-Length",size);fs.createReadStream(file).pipe(res);
 });
 (async()=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
@@ -33,6 +42,19 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+"/",{waitUntil:"load"});
   await wait(()=>document.querySelector("#home-registered").textContent==="0人");
   ok(await page.locator("#tab-home").isVisible(),"home is default");
+  ok(await page.locator("#guide-video").getAttribute("src")===null,"tutorial not loaded initially");
+  await page.locator('#tab-home [data-guide="01_roster"]').click();
+  ok(await page.locator("#guide-dialog").isVisible(),"tutorial dialog");
+  for(const item of Object.values(require("../tutorials.js"))){const response=await context.request.get(origin+"/"+item.file,{headers:{Range:"bytes=0-1023"}});ok(response.status()===206&&response.headers()["content-type"]==="video/mp4"&&(await response.body()).length===1024,"same-origin video range "+item.file)}
+  ok(await page.locator("#guide-video").getAttribute("src")==="./tutorials/01_roster.mp4","local tutorial source");
+  await page.locator("#guide-dialog summary").click();
+  await page.locator('[data-guide-choice="09_seat_reveal"]').click();
+  ok(await page.locator("#guide-video").getAttribute("src")==="./tutorials/09_seat_reveal.mp4","switch tutorial");
+  ok(await page.locator("#guide-download").getAttribute("href")==="./tutorials/09_seat_reveal.mp4","download link");
+  const canPlay=await page.locator("#guide-video").evaluate(v=>v.canPlayType('video/mp4; codecs="avc1.42E01E"'));
+  if(canPlay){await page.locator("#guide-video").evaluate(v=>{v.preload="metadata";v.load()});await page.waitForFunction(()=>document.querySelector("#guide-video").readyState>=1,null,{timeout:15000});ok(await page.locator("#guide-video").evaluate(v=>v.duration>5),"video metadata loaded")}
+  await page.locator("#guide-close").click();
+  ok(await page.locator("#guide-video").getAttribute("src")===null,"close unloads video");
   for(const width of [320,375,768,1440]){
    await page.setViewportSize({width,height:900});
    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"home overflow "+width);
@@ -126,8 +148,22 @@ const server=http.createServer((req,res)=>{
   ok(await page.locator("#seat-reveal-grid .sr-filled").count()===1,"previous removes one");
   await page.locator("#seat-reveal-replay").click();
   ok(await page.locator("#seat-reveal-grid .sr-filled").count()===1,"replay same person");
+  await page.locator("#seat-reveal-options-toggle").click();
+  ok(await page.locator("#seat-reveal-options-panel").isVisible(),"live settings open");
+  await page.locator('[data-seat-stage-mode="simple"]').click();
+  await page.locator('[data-seat-stage-speed="2800"]').click();
+  ok(await page.evaluate(()=>seatRevealState.mode==="simple"&&seatRevealState.delay===2800),"live mode and speed");
+  await page.locator("#seat-reveal-options-toggle").click();
+  const fitBefore=await page.evaluate(()=>seatRevealState.fit);
+  await page.locator("#seat-reveal-fit").click();
+  ok(await page.evaluate(()=>seatRevealState.fit)!==fitBefore,"fit toggle");
+  for(let i=1;i<12;i++)await page.locator("#seat-reveal-next").click();
+  ok(await page.evaluate(()=>seatRevealState.phase==="complete"&&!seatRevealState.showOverview),"natural completion");
+  ok((await page.locator("#seat-reveal-name").textContent()).includes("架空児童"),"last pupil remains visible");
+  ok(await page.locator("#seat-reveal-final-banner").isVisible(),"completion banner");
   await page.locator("#seat-reveal-all").click();
   ok(await page.locator("#seat-reveal-grid .sr-filled").count()===12,"all seats displayed");
+  ok(await page.evaluate(()=>seatRevealState.showOverview&&seatRevealState.fit),"overview mode");
   ok(await page.evaluate(()=>Array.from(document.querySelectorAll("#seat-reveal-grid .sr-filled")).every(c=>c.querySelector("strong").textContent===seatState.seats[Number(c.dataset.seatIndex)].name)),"exact original seat placement");
   ok(await page.evaluate(()=>JSON.stringify(seatState.seats.map(p=>p?.id??null)))===seatOriginal,"no changes to allocation");
   ok(!(await page.locator("#seat-reveal-dialog").textContent()).includes("固定席"),"no teacher constraints");
@@ -137,15 +173,18 @@ const server=http.createServer((req,res)=>{
   await page.locator("#seat-reveal-mode-roulette").check();
   await page.locator("#seat-reveal-open").click();await page.locator("#seat-reveal-next").click();
   ok(await page.evaluate(()=>seatRevealState.phase==="intro"&&seatRevealState.count===0),"roulette intro before seat fills");
+  ok(await page.locator("#seat-reveal-grid .sr-scanning").count()===1,"decorative scan");
+  ok(await page.evaluate(()=>{const c=document.querySelector("#seat-reveal-grid .sr-scanning");return c&&!c.classList.contains("sr-filled")&&!c.classList.contains("sr-blocked")}),"scan only unrevealed usable seat");
   await page.locator("#seat-reveal-motion").click();
   ok(await page.evaluate(()=>seatRevealState.phase==="shown"&&seatRevealState.count===1),"motion toggle finishes intro");
   ok(await page.locator("#seat-reveal-mute").isDisabled(),"quiet disables sound");
+  ok(await page.evaluate(()=>seatRevealState.scanTimer===null),"reduced motion stops scan");
   await page.locator("#seat-reveal-auto").click();
   await wait(()=>seatRevealState.count>=2);await page.locator("#seat-reveal-auto").click();
   ok(await page.evaluate(()=>!seatRevealState.auto),"auto pause");
   await page.locator('#seat-reveal-dialog button[onclick="closeSeatReveal()"]').click();
   await page.waitForTimeout(1500);
-  ok(await page.evaluate(()=>seatRevealState.phase==="idle"&&seatRevealState.timer===null),"no stale timer");
+  ok(await page.evaluate(()=>seatRevealState.phase==="idle"&&seatRevealState.timer===null&&seatRevealState.scanTimer===null),"no stale timer");
   for(const mode of ["stage","shuffle","festival","simple"]){
    await page.locator("#seat-reveal-mode-"+mode).check();
    await page.locator("#seat-reveal-open").click();
