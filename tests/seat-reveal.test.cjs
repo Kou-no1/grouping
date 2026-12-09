@@ -17,4 +17,9 @@ ok(seatRevealGroupValid(seats,groups)&&!seatRevealGroupValid(seats,[[roster[0]]]
 assert.throws(()=>makeSeatRevealSequence(seats,{order:"group",groups:[[roster[0]]]}));checks++;
 assert.throws(()=>makeSeatRevealSequence([roster[0],roster[0]]));checks++;
 for(const mode of ["stage","roulette","shuffle","festival","simple"]){const p=seatRevealProfile(mode);ok(!p.sound&&p.ms<=1300,"bounded and silent default");for(const flags of [{quiet:true,sound:true},{reduced:true,sound:true}]){const q=seatRevealProfile(mode,flags);ok(q.still&&q.ms===0&&!q.sound,"quiet overrides sound")}}
+const {seatRevealCandidates,seatRevealDelay}=require("../seat-reveal.js");
+const layout={slots:[{i:0,blocked:false},{i:1,blocked:false},{i:2,blocked:true},{i:3,blocked:false}]};
+ok(JSON.stringify(seatRevealCandidates(layout,[0,3],1))==="[1,3]","scan includes vacant and unrevealed, excludes filled/blocked");
+ok(JSON.stringify(seatRevealCandidates(layout,[0,3],2))==="[1]","scan never identifies next seat");
+ok(seatRevealDelay(900)===900&&seatRevealDelay("2800")===2800&&seatRevealDelay(-1)===1700,"bounded autoplay delay");
 console.log("Seat reveal checks:",checks);

@@ -4,6 +4,7 @@ on:
     branches:
       - rebuild/grouping-v2-20261207
       - feature/seat-reveal-v32-20261208
+      - feature/seat-reveal-v33-20261209
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -488,6 +488,22 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 @media(prefers-reduced-motion:reduce){#seat-reveal-dialog *{animation:none!important;transition:none!important}}
 @media print{#seat-reveal-dialog{display:none!important}}
 
+
+/* v3.3: visible seat scan, final-person retention and live options */
+.sr-seat.sr-scanning{outline:2px solid var(--sr-accent);outline-offset:-2px;border-color:var(--sr-accent);background:var(--sr-panel)}
+.sr-final-banner{color:var(--sr-accent);font-size:clamp(11px,1.25vw,16px);font-weight:800;letter-spacing:.04em}
+.sr-final-banner[hidden],.sr-options-panel[hidden]{display:none!important}
+.sr-grid.sr-fit{min-width:0;grid-template-columns:repeat(var(--sr-cols,6),minmax(42px,1fr));grid-template-rows:repeat(var(--sr-rows,6),minmax(35px,1fr));min-height:100%}
+.sr-grid.sr-fit .sr-seat{min-height:35px;padding:3px 2px}
+.sr-grid.sr-fit .sr-seat strong{font-size:clamp(10px,1.35vw,18px);line-height:1.3}
+.sr-grid.sr-fit .sr-seat-num{font-size:9px}
+.sr-options-panel{position:absolute;z-index:7;right:14px;bottom:110px;width:min(520px,calc(100% - 28px));max-height:55%;overflow:auto;padding:16px;border:1px solid var(--sr-muted);border-radius:14px;background:var(--sr-bg);box-shadow:0 8px 40px #0005}
+.sr-options-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sr-options-panel p{font-size:13px;font-weight:700;margin:11px 0 5px;color:var(--sr-muted)}
+.sr-stage-choices{display:flex;flex-wrap:wrap;gap:6px}
+.sr-stage-choices .sr-button{flex:1 1 130px}
+.sr-options-panel small{display:block;margin-top:10px;color:var(--sr-muted);font-size:11px}
+@media(max-width:460px){.sr-grid.sr-fit{grid-template-columns:repeat(var(--sr-cols,6),minmax(36px,1fr));grid-template-rows:repeat(var(--sr-rows,6),minmax(33px,1fr))}.sr-options-panel{bottom:170px;max-height:48%;padding:10px}.sr-stage-choices .sr-button{flex-basis:100px}}
 </style>
 </head>
 <body>
@@ -518,7 +534,7 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
 
   <section id="tab-home" class="section active" aria-labelledby="home-heading">
     <div class="workspace-hero">
-      <div><div class="workspace-eyebrow">先生の道具箱　/　v3.2</div><h2 id="home-heading" tabindex="-1">今日の学級運営</h2><p id="home-roster-status" class="workspace-lead"></p></div>
+      <div><div class="workspace-eyebrow">先生の道具箱　/　v3.3</div><h2 id="home-heading" tabindex="-1">今日の学級運営</h2><p id="home-roster-status" class="workspace-lead"></p></div>
       <button type="button" class="btn primary" onclick="switchTab('input')">名簿を登録・確認する</button>
       <div class="workspace-stats"><div><span>登録</span><strong id="home-registered">0人</strong></div><div><span>出席</span><strong id="home-present">0人</strong></div><div><span>欠席</span><strong id="home-absent">0人</strong></div></div>
     </div>
@@ -965,13 +981,14 @@ details>summary{font-weight:700;cursor:pointer;padding:10px 4px;min-height:44px}
   <dialog id="seat-reveal-dialog" aria-label="席替え発表" class="sr-dialog">
     <div class="sr-top"><div><span class="sr-kicker">学級経営ナビ ／ 席替え発表</span><strong id="seat-reveal-mode-label"></strong></div><div class="sr-top-actions"><button class="sr-button" onclick="toggleSeatRevealFullscreen()">全画面</button><button class="sr-button" onclick="closeSeatReveal()">閉じる</button></div></div>
     <div class="sr-progress-line"><progress id="seat-reveal-progress" max="1" value="0" aria-label="発表済みの人数"></progress><span id="seat-reveal-progress-label"></span></div>
-    <div class="sr-announcement"><div id="seat-reveal-symbol" class="sr-symbol" aria-hidden="true"></div><div><div class="sr-name" id="seat-reveal-name"></div><div class="sr-location" id="seat-reveal-location"></div></div></div>
+    <div class="sr-announcement"><div id="seat-reveal-symbol" class="sr-symbol" aria-hidden="true"></div><div><div id="seat-reveal-final-banner" class="sr-final-banner" hidden>全員の席が決定！</div><div class="sr-name" id="seat-reveal-name"></div><div class="sr-location" id="seat-reveal-location"></div></div></div>
     <div class="sr-board">黒板・教卓</div>
     <div class="sr-scroll"><div id="seat-reveal-grid" class="sr-grid" aria-label="発表中の座席表"></div></div>
     <div id="seat-reveal-confetti" class="sr-confetti" aria-hidden="true"></div>
     <p id="seat-reveal-live" class="sr-reader" aria-live="polite" aria-atomic="true"></p>
     <div class="sr-controls"><button type="button" class="sr-button sr-secondary" id="seat-reveal-prev" onclick="seatRevealPrevious()">← 1人戻る</button><button type="button" class="sr-button sr-primary" id="seat-reveal-next" onclick="seatRevealAdvance()">1人目を発表</button><button type="button" class="sr-button" id="seat-reveal-replay" onclick="seatRevealReplay()">もう一度</button><button type="button" class="sr-button" id="seat-reveal-auto" onclick="toggleSeatRevealAuto()">自動進行を開始</button><button type="button" class="sr-button" id="seat-reveal-all" onclick="seatRevealShowAll()">完成版を表示</button></div>
-    <div class="sr-access"><button type="button" class="sr-button" id="seat-reveal-motion" onclick="toggleSeatRevealMotion()">動きを控える</button><button type="button" class="sr-button" id="seat-reveal-mute" onclick="toggleSeatRevealSound()">効果音をオン</button><span>← → キーでも操作できます</span></div>
+    <div class="sr-access"><button type="button" class="sr-button" id="seat-reveal-motion" onclick="toggleSeatRevealMotion()">動きを控える</button><button type="button" class="sr-button" id="seat-reveal-mute" onclick="toggleSeatRevealSound()">効果音をオン</button><button type="button" class="sr-button" id="seat-reveal-fit" onclick="toggleSeatRevealFit()">全体表示</button><button type="button" class="sr-button" id="seat-reveal-options-toggle" aria-expanded="false" aria-controls="seat-reveal-options-panel" onclick="toggleSeatRevealOptions()">演出・速度</button><span>← → キーでも操作できます</span></div>
+    <div id="seat-reveal-options-panel" class="sr-options-panel" hidden><div class="sr-options-heading"><strong>発表中の設定</strong><button type="button" class="sr-button" onclick="toggleSeatRevealOptions()">閉じる</button></div><p>演出を選ぶ</p><div class="sr-stage-choices" role="group" aria-label="演出"><button type="button" class="sr-button" data-seat-stage-mode="festival" onclick="setSeatStageMode('festival')">🎉 フェスティバル</button><button type="button" class="sr-button" data-seat-stage-mode="stage" onclick="setSeatStageMode('stage')">✦ スポットライト</button><button type="button" class="sr-button" data-seat-stage-mode="roulette" onclick="setSeatStageMode('roulette')">◉ ルーレット</button><button type="button" class="sr-button" data-seat-stage-mode="shuffle" onclick="setSeatStageMode('shuffle')">？ シャッフル</button><button type="button" class="sr-button" data-seat-stage-mode="simple" onclick="setSeatStageMode('simple')">シンプル</button></div><p>自動進行の間隔</p><div class="sr-stage-choices" role="group" aria-label="自動進行の速度"><button type="button" class="sr-button" data-seat-stage-speed="900" onclick="setSeatStageSpeed(900)">速め</button><button type="button" class="sr-button" data-seat-stage-speed="1700" onclick="setSeatStageSpeed(1700)">ふつう</button><button type="button" class="sr-button" data-seat-stage-speed="2800" onclick="setSeatStageSpeed(2800)">ゆっくり</button></div><small>設定を開くと自動進行を停止します。再開は「自動進行を開始」を押してください。</small></div>
   </dialog>
 
   <div id="tab-duties" class="section">
