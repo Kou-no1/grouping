@@ -1,0 +1,65 @@
+[
+  {
+    "id": "01_roster",
+    "file": "tutorials/01_roster.mp4",
+    "seconds": 18,
+    "frames": 5,
+    "bytes": 200672
+  },
+  {
+    "id": "02_grouping",
+    "file": "tutorials/02_grouping.mp4",
+    "seconds": 18,
+    "frames": 5,
+    "bytes": 199410
+  },
+  {
+    "id": "03_reveal",
+    "file": "tutorials/03_reveal.mp4",
+    "seconds": 15,
+    "frames": 9,
+    "bytes": 185180
+  },
+  {
+    "id": "04_export",
+    "file": "tutorials/04_export.mp4",
+    "seconds": 14,
+    "frames": 4,
+    "bytes": 119854
+  },
+  {
+    "id": "05_seating",
+    "file": "tutorials/05_seating.mp4",
+    "seconds": 18,
+    "frames": 5,
+    "bytes": 210664
+  },
+  {
+    "id": "06_duties",
+    "file": "tutorials/06_duties.mp4",
+    "seconds": 18,
+    "frames": 5,
+    "bytes": 167852
+  },
+  {
+    "id": "07_cleaning",
+    "file": "tutorials/07_cleaning.mp4",
+    "seconds": 18,
+    "frames": 5,
+    "bytes": 225739
+  },
+  {
+    "id": "08_backup",
+    "file": "tutorials/08_backup.mp4",
+    "seconds": 18,
+    "frames": 5,
+    "bytes": 267721
+  },
+  {
+    "id": "09_seat_reveal",
+    "file": "tutorials/09_seat_reveal.mp4",
+    "seconds": 25,
+    "frames": 12,
+    "bytes": 260920
+  }
+]
